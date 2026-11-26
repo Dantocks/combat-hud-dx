@@ -1,15 +1,15 @@
-# Combat HUD dX v1.0.10
+# Combat HUD dX v1.0.11
 
-The combat bar of the **dX fork of Pneuma's Combat Tools** as a module of its own – running next to the **original [Pneuma's Combat Tools](https://github.com/GMPneuma/PneumaCombatTools)**, plus a small **Readouts** panel at its Biomonitor.
+An **unofficial add-on** for **[Pneuma's Combat Tools](https://github.com/GMPneuma/PneumaCombatTools)** (required): a reworked combat bar and a Readouts line at its Biomonitor.
 
-> **Based on Pneuma's Combat Tools by GMPneuma.** This module contains code taken from Pneuma's Combat Tools and changed for the dX fork. All credit for the original combat bar goes to GMPneuma.
+> **Based on Pneuma's Combat Tools by GMPneuma.** This add-on contains code taken from Pneuma's Combat Tools and changed. It is not made or endorsed by GMPneuma – all credit for the original combat bar goes to him.
 > Created with Claude.ai.
 
 **Requires:** Foundry VTT v12 · Cyberpunk RED Core · **Pneuma's Combat Tools** (active)
 
 ## Features
 
-- **Combat bar** (dX fork): 9:16 portraits centered at the top or bottom, freely movable (button back to the centre), prepared encounters (tokens toggled into combat) with Begin / End Combat, initiative badges, Roll All / Roll NPCs, manual initiative, End Turn, movement modes, shared GM layout for everyone
+- **Combat bar**: 9:16 portraits centered at the top or bottom, freely movable (button back to the centre), prepared encounters (tokens toggled into combat) with Begin / End Combat, initiative badges, Roll All / Roll NPCs, manual initiative, End Turn, movement modes, shared GM layout for everyone
 - **Black ICE & Demons** show their **REZ** instead of HP in the portrait strip
 - **Readouts** in one line right below the Biomonitor of Combat Tools (and its name / messages): **Armor** (Head · Body · Shield after ablation) and **Luck**, with an **Effects dropdown** for the GM in between: every active effect and critical injury of the character – click it to open its sheet, remove it (restorable), one by one or all at once, several in a row without the dropdown closing – the GM sets for everyone what is shown and how (**bar, number, or both**)
 - Combat Tools' full-screen HUD animations (new effects like On Fire, HUD messages) follow the GM: switched off in the GM's own settings, they are off for every player – world setting, can be turned off
