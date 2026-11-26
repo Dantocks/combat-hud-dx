@@ -1,10 +1,12 @@
-// Combat HUD dX v1.0.10
-// The combat bar of the "dX" fork of Pneuma's Combat Tools as a module of its own, running next to the original
+// Combat HUD dX v1.0.12
+// An unofficial add-on for Pneuma's Combat Tools: a reworked combat bar, running next to the original
 // Pneuma's Combat Tools (required). Combat Tools keeps the movement rules, End Turn handling, the Players list and
 // its Biomonitor; this module adds the combat bar and a Readouts line at the Biomonitor (Armor, Luck).
 // Based on Pneuma's Combat Tools by GMPneuma – unofficial content under the R. Talsorian Games Homebrew Content Policy.
 //
 // Changelog
+//  v1.0.12: README / description reworded.
+//  v1.0.11: texts – an unofficial add-on for Pneuma's Combat Tools.
 //  v1.0.10: Effects dropdown: click an entry to open the critical injury / effect sheet.
 //  v1.0.9: Effects dropdown: hiding removed again – only remove / restore.
 //  v1.0.8: hidden effects are really not drawn on the token any more (for everyone); HUD animations: the GM's own
