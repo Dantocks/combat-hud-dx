@@ -138,7 +138,7 @@ body.dx-dock-full-width #sidebar { max-height: calc(100vh - 10px - var(--dx-dock
 #dx-combat-bar.is-dragging { transition: none !important; }
 #dx-combat-bar .dx-bar-row { cursor: default; }
 #dx-combat-bar.dx-bar-centered .combatant.active { margin: 0; }
-#dx-combat-bar .dx-bar-roundend { flex: none; align-self: stretch; width: 6px; min-height: 24px; margin: 0 8px; padding: 0; background: #fff; border-radius: 3px; box-shadow: 0 0 6px rgba(0,0,0,.9), 0 0 2px rgba(0,0,0,.9); list-style: none; }
+#dx-combat-bar .dx-bar-roundend { flex: none; align-self: stretch; width: 6px; min-height: 24px; margin: 0 8px; padding: 0; background: #fff; border-radius: 0; box-shadow: 0 0 6px rgba(0,0,0,.9), 0 0 2px rgba(0,0,0,.9); list-style: none; }
 /* Readouts panel at the Biomonitor (same look as Combat Tools' Biomonitor) */
 .dx-readouts { position:fixed; z-index:70; box-sizing:border-box; padding:5px 9px; display:flex; flex-direction:column; gap:3px; color:#b8efeb; background:linear-gradient(135deg,rgba(5,22,28,.80),rgba(5,12,21,.72)); border:1px solid #487a82; border-left:3px solid #64f1df; border-radius:2px; box-shadow:0 8px 28px #0008,inset 0 0 20px #2ba8ba12; font:12px/1.45 monospace; pointer-events:auto; }
 .dx-readouts .dx-readout { display:flex; justify-content:space-between; align-items:center; gap:10px; white-space:nowrap; }
@@ -274,3 +274,24 @@ body.dx-nav-dragging,body.dx-nav-dragging *{cursor:grabbing!important;user-selec
 .dx-nav-folder-panel .dx-nav-all{border-bottom:1px solid rgba(255,255,255,.2);margin-bottom:3px;padding-bottom:5px}
 .dx-nav-folder-panel .dx-nav-count{margin-left:auto;opacity:.6;font-size:.85em}
 .dx-nav-folder-panel .dx-nav-empty{padding:6px 10px;opacity:.7}
+/* v1.0.38: combat bar designs (body[data-dx-bar-design]) – Default needs no rules of its own */
+body[data-dx-bar-design="biomonitor"] #dx-combat-bar:not([data-dock="bottom-docked"]), body[data-dx-bar-design="biomonitor"] #dx-bottom-dock { color: #b8efeb; background: linear-gradient(135deg, rgba(5,22,28,.80), rgba(5,12,21,.72)); border: 1px solid #487a82; border-left: 3px solid #64f1df; border-radius: 2px 12px 2px 2px; box-shadow: 0 8px 28px #0008, inset 0 0 20px #2ba8ba12; }
+body[data-dx-bar-design="biomonitor"] #dx-combat-bar .combatant { border-color: #35515d; }
+body[data-dx-bar-design="biomonitor"] #dx-combat-bar .combatant.active { border-color: #64f1df; box-shadow: 0 0 6px rgba(100,241,223,.6); }
+body[data-dx-bar-design="biomonitor"] #dx-combat-bar .dx-bar-ini { border-color: #64f1df; border-radius: 0; background: rgba(5,22,28,.9); color: #b8efeb; font-family: monospace; }
+body[data-dx-bar-design="biomonitor"] #dx-combat-bar .dx-bar-ini.is-unrolled { border-color: #35515d; color: #608a90; }
+body[data-dx-bar-design="biomonitor"] #dx-combat-bar .dx-bar-roundend { width: 2px; margin: 0 10px; background: #64f1df; border-radius: 0; box-shadow: 0 0 6px #64f1df, 0 0 2px #000; }
+body[data-dx-bar-design="biomonitor"] #dx-combat-bar.dx-bar-centered .dx-bar-row button.dx-bar-begin, body[data-dx-bar-design="biomonitor"] #dx-combat-bar.dx-bar-centered .dx-bar-row button.dx-bar-endcombat, body[data-dx-bar-design="biomonitor"] #dx-combat-bar.dx-bar-centered .dx-bar-row button.dx-bar-end, body[data-dx-bar-design="biomonitor"] #dx-combat-bar.dx-bar-centered .dx-bar-row button.dx-bar-roll { color: #b8efeb; background: #0b2a31; border: 1px solid #487a82; border-radius: 0; }
+body[data-dx-bar-design="biomonitor"] #dx-combat-bar button:hover, body[data-dx-bar-design="biomonitor"] #dx-combat-bar button:focus-visible, body[data-dx-bar-design="biomonitor"] #dx-combat-bar.dx-bar-centered .dx-bar-row button:hover, body[data-dx-bar-design="biomonitor"] #dx-combat-bar.dx-bar-centered .dx-bar-row button:focus-visible { border-color: #64f1df; box-shadow: 0 0 5px rgba(100,241,223,.5); }
+body[data-dx-bar-design="biomonitor"] #dx-combat-bar button[aria-pressed="true"] { color: #64f1df; }
+body[data-dx-bar-design="biomonitor"] #dx-combat-bar .dx-bar-flyout { background: rgba(5,22,28,.92); border-color: #487a82; border-radius: 0; color: #b8efeb; }
+body[data-dx-bar-design="custom"] #dx-combat-bar:not([data-dock="bottom-docked"]), body[data-dx-bar-design="custom"] #dx-bottom-dock { background: var(--dx-bar-bg); border-color: var(--dx-bar-frame); }
+body[data-dx-bar-design="custom"] #dx-combat-bar .combatant { border-color: var(--dx-bar-frame); }
+body[data-dx-bar-design="custom"] #dx-combat-bar .combatant.active { border-color: transparent; box-shadow: 0 0 4px var(--dx-bar-active); }
+body[data-dx-bar-design="custom"] #dx-combat-bar .combatant.active::before { content: ""; position: absolute; inset: -2px; border: var(--dx-bar-active-w, 2px) solid var(--dx-bar-active); pointer-events: none; z-index: 2; }
+body[data-dx-bar-design="custom"] #dx-combat-bar .dx-bar-ini { border-color: var(--dx-bar-active); }
+body[data-dx-bar-design="custom"] #dx-combat-bar .dx-bar-roundend { width: var(--dx-bar-roundend-w, 6px); background: var(--dx-bar-roundend); border-radius: 0; }
+body[data-dx-bar-design="custom"] #dx-combat-bar button:hover, body[data-dx-bar-design="custom"] #dx-combat-bar button:focus-visible, body[data-dx-bar-design="custom"] #dx-combat-bar.dx-bar-centered .dx-bar-row button:hover, body[data-dx-bar-design="custom"] #dx-combat-bar.dx-bar-centered .dx-bar-row button:focus-visible { border-color: var(--dx-bar-active); box-shadow: 0 0 5px var(--dx-bar-active); }
+body[data-dx-bar-design="custom"] #dx-combat-bar button[aria-pressed="true"] { color: var(--dx-bar-active); }
+body[data-dx-bar-design="custom"] #dx-combat-bar .dx-bar-flyout { border-color: var(--dx-bar-frame); }
+#dx-combat-bar-settings .dx-color-picker { flex: 0 0 32px; width: 32px; height: 28px; padding: 0; margin-left: 6px; border: 1px solid #666; cursor: pointer; }

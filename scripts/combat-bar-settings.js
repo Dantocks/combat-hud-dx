@@ -1,5 +1,6 @@
 import { nativeSettingRows, masterSettingControls, COMBAT_BAR_SETTING_KEYS } from "./settings-ui.js";
 import { SHARED_BAR_KEYS } from "./combat-bar-state.js";
+import { designSettingControls, isDesignColor, validColor } from "./combat-bar-design.js";
 const MODULE = "pneuma-combat-hud-dx";
 const PCT = "pneuma-combattools"; // Pneuma's Combat Tools: movement rules, Players list, End Turn messages
 /** Read the same permission-filtered, localized rows as the native Module Settings window. */
@@ -29,6 +30,18 @@ export async function saveCombatBarSetting(id, value) {
     }
     else if (setting.choices && !Object.hasOwn(setting.choices, String(value)))
         throw Error("Invalid setting choice.");
+    else if (setting.type === Number) {
+        value = Number(value);
+        if (!Number.isFinite(value))
+            throw Error("Invalid number.");
+        if (setting.range)
+            value = Math.min(setting.range.max, Math.max(setting.range.min, value));
+    }
+    else if (isDesignColor(key)) {
+        value = String(value).trim().toLowerCase();
+        if (!validColor(value))
+            throw Error("Enter a colour code like #ff6400.");
+    }
     if (game.settings.get(MODULE, key) !== value)
         await game.settings.set(MODULE, key, value);
 }
@@ -49,6 +62,7 @@ export class CombatBarSettings extends FormApplication {
         if (!root)
             return;
         masterSettingControls(root, "combatBar");
+        designSettingControls(root);
         root.querySelectorAll("input[name], select[name]").forEach(input => {
             input.addEventListener("change", () => {
                 const value = input instanceof HTMLInputElement && input.type === "checkbox" ? input.checked : input.value;
@@ -75,5 +89,5 @@ export function registerCombatBarSettings() {
         if (setting)
             setting.config = false;
     }
-    game.settings.registerMenu(MODULE, "combatBarSettings", { name: "Combat Bar", label: "Configure", hint: "Position (Top/Bottom), portrait size and tooltip instructions.", icon: "fas fa-users", type: CombatBarSettings, restricted: false });
+    game.settings.registerMenu(MODULE, "combatBarSettings", { name: "Combat Bar", label: "Configure", hint: "Position (Top/Bottom), portrait size, tooltip instructions and the design of the combat bar.", icon: "fas fa-users", type: CombatBarSettings, restricted: false });
 }

@@ -1,10 +1,13 @@
-// Combat HUD dX v1.0.37
+// Combat HUD dX v1.0.38
 // An unofficial add-on for Pneuma's Combat Tools: a reworked combat bar, running next to the original
 // Pneuma's Combat Tools (required). Combat Tools keeps the movement rules, End Turn handling, the Players list and
 // its Biomonitor; this module adds the combat bar and a Readouts line at the Biomonitor (Armor, Luck).
 // Based on Pneuma's Combat Tools by GMPneuma – unofficial content under the R. Talsorian Games Homebrew Content Policy.
 //
 // Changelog
+//  v1.0.38: combat bar designs (GM, Configure Combat Bar): Default, Biomonitor (the look of Combat Tools' Biomonitor) or
+//          Custom (own colours for background, portrait frames, active combatant and end of round line); the end of
+//          round line has square ends.
 //  v1.0.37: fix – scene navigation: the chosen folders are shown right after starting Foundry (not only after a click).
 //  v1.0.36: scene navigation – "All scenes" (Show in Navigation) can be ticked together with folders.
 //  v1.0.35: scene navigation – lock (GM) below the folder button: open, the scene cards can be dragged smoothly to any place; closed, nothing moves.
@@ -60,6 +63,7 @@ import { registerReadouts } from "./readouts.js";
 import { registerBiomonitorLayout } from "./biomonitor.js";
 import { registerHudCompat } from "./hud-compat.js";
 import { registerSceneNav } from "./scene-nav.js";
+import { registerCombatBarDesign } from "./combat-bar-design.js";
 const MODULE = "pneuma-combat-hud-dx";
 const PCT = "pneuma-combattools";
 const pctActive = () => !!game.modules?.get(PCT)?.active;
@@ -70,6 +74,7 @@ Hooks.once("init", () => {
     }
     registerCombatBar();
     registerCombatBarSettings();
+    registerCombatBarDesign();
     game.settings.register(MODULE, "hidePCTBar", {
         name: "Turn off Combat Tools' own combat bar", hint: "On every client, switch off \"Show combat bar\" of Pneuma's Combat Tools, so only this combat bar is shown. Its movement rules keep working.",
         scope: "world", config: true, type: Boolean, default: true, onChange: () => void hidePCTBar(),
