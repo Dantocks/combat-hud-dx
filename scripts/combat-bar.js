@@ -1,6 +1,6 @@
 import { tokenPositionOnly } from "./update-path.js";
 import { openCombatBarSettings } from "./combat-bar-settings.js";
-import { barCombat, barDock, barEntries, barSetting, canEndTurn, DEFAULT_SHARED_LAYOUT, movementMode, MOVEMENT_MODES, pendingBarCombat, publishBarLayout, registerBarMovement, validMode } from "./combat-bar-state.js";
+import { barCombat, barDock, barEntries, barSetting, canEndTurn, layoutShared, DEFAULT_SHARED_LAYOUT, movementMode, MOVEMENT_MODES, pendingBarCombat, publishBarLayout, registerBarMovement, validMode } from "./combat-bar-state.js";
 import { requestEndTurn, registerBarTurns } from "./combat-bar-turn.js";
 import { showBarStatuses, showBarControls, showBarInitiative, closeBarFlyout, invalidateBarStatuses, leaveBarFlyout, navigateBarEntry } from "./combat-bar-flyout.js";
 const MODULE = "pneuma-combat-hud-dx";
@@ -245,14 +245,68 @@ function placeFree(x, y) {
     root.style.maxHeight = Math.max(100, window.innerHeight - top - 8) + "px";
     return { x: left, y: top };
 }
+// ---------- resize at the corners: portrait height 64 – 256 px (always 9:16) ----------
+const SIZE_MIN = 64, SIZE_MAX = 256;
+function portraitHeight() {
+    const value = Number(barSetting("combatBarPortraitHeight"));
+    return Number.isFinite(value) && value > 0 ? Math.min(SIZE_MAX, Math.max(SIZE_MIN, Math.round(value))) : 196;
+}
+/** the position & size saved with the floppy button (per user) */
+function savedLayout() {
+    const v = game.settings.get(MODULE, "combatBarSavedLayout");
+    return v && Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.size) ? v : undefined;
+}
+/** who may resize: everybody, each on his own client (the portrait size is never part of the GM's shared layout) */
+const canResize = () => true;
+function addResizeHandles() {
+    if (!root || !canResize())
+        return;
+    for (const corner of ["nw", "ne", "sw", "se"]) {
+        const handle = document.createElement("div");
+        handle.className = `dx-bar-resize is-${corner}`;
+        handle.dataset.corner = corner;
+        handle.title = `Drag to resize the portraits (${SIZE_MIN}–${SIZE_MAX} px)`;
+        handle.addEventListener("pointerdown", (event) => startBarResize(event, corner));
+        root.append(handle);
+    }
+}
+function startBarResize(event, corner) {
+    if (!root || event.button !== 0)
+        return;
+    event.preventDefault();
+    event.stopPropagation();
+    const start = portraitHeight(), sx = event.clientX, sy = event.clientY;
+    // dragging away from the bar makes it bigger: down at the bottom corners, up at the top ones (and outwards sideways)
+    const vy = corner.startsWith("s") ? 1 : -1, vx = corner.endsWith("e") ? 1 : -1;
+    let size = start;
+    root.classList.add("is-resizing");
+    const move = (e) => {
+        const dy = (e.clientY - sy) * vy, dx = (e.clientX - sx) * vx * 16 / 9 / Math.max(1, root.querySelectorAll("li[data-entry-id]").length);
+        size = Math.min(SIZE_MAX, Math.max(SIZE_MIN, Math.round(start + (Math.abs(dy) >= Math.abs(dx) ? dy : dx))));
+        root.style.setProperty("--bar-h", `${size}px`);
+        root.style.setProperty("--bar-w", `${Math.round(size * 9 / 16)}px`);
+        root.dataset.size = String(size);
+    };
+    const up = () => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        window.removeEventListener("pointercancel", up);
+        root?.classList.remove("is-resizing");
+        delete root?.dataset.size;
+        if (size !== start)
+            void game.settings.set(MODULE, "combatBarPortraitHeight", size).catch(report);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+}
 /** drag from the move handle (or an empty spot of the controls row) – saved per user when released */
 function startBarDrag(event) {
     if (!root || event.button !== 0)
         return false;
     const target = event.target;
-    const handle = target.closest("[data-action=drag-bar]");
-    const emptyRow = !target.closest("button, a, input, select, .dx-bar-entry, [data-entry-id]") && !!target.closest(".dx-bar-row");
-    if (!handle && !emptyRow)
+    // any free spot of the bar moves it – not buttons, portraits, flyouts or the resize corners
+    if (target.closest("button, a, input, select, textarea, .dx-bar-entry, [data-entry-id], .dx-bar-flyout, .dx-bar-resize, [data-action]") || !root.contains(target))
         return false;
     event.preventDefault();
     const bounds = root.getBoundingClientRect(), dx = event.clientX - bounds.left, dy = event.clientY - bounds.top;
@@ -341,8 +395,72 @@ function barHealth(entry) {
     if (Number.isFinite(hp) && Number.isFinite(max) && max > 0)
         return { hp, max, unit: "HP" };
 }
+/** v1.0.23: the portrait turns red from the bottom up as HP (REZ) go down – same visibility as the health strip
+ *  (GM: everybody, players: their own); option "Red damage tint on portraits" */
+function updateTint(element, health) {
+    const portrait = element.querySelector(".dx-bar-token");
+    if (!portrait)
+        return;
+    let on = true;
+    try {
+        on = game.settings.get(MODULE, "combatBarDamageTint") !== false;
+    }
+    catch { /* not registered yet */ }
+    const lost = on && health ? Math.max(0, Math.min(100, (1 - Math.max(0, health.hp) / health.max) * 100)) : 0;
+    portrait.classList.toggle("dx-damage-tint", lost > 0);
+    portrait.style.setProperty("--dx-damage", lost.toFixed(1) + "%");
+    // v1.0.25: own colours for characters and for Black ICE / Demons (REZ)
+    portrait.style.setProperty("--dx-tint", health?.unit === "REZ" ? tintOf("combatBarTintPresetIce", "combatBarTintColorIce") : tintOf("combatBarTintPreset", "combatBarTintColor"));
+}
+// v1.0.26: colour presets (or an own colour code)
+const TINT_PRESETS = { red: ["Red", "#c00000"], green: ["Green", "#00b050"], blue: ["Blue", "#1e6bff"], purple: ["Purple", "#a020f0"],
+    turquoise: ["Turquoise", "#00c8c8"], orange: ["Orange", "#ff7a00"], pink: ["Pink", "#ff4fb4"], custom: ["Own colour code (below)", ""] };
+const TINT_DEFAULTS = { combatBarTintColor: "#ff7a00", combatBarTintColorIce: "#a020f0" };
+/** settings window: a colour picker next to the two colour code fields (both stay in step) */
+function addTintPickers(root) {
+    for (const key of ["combatBarTintColor", "combatBarTintColorIce"]) {
+        const input = root?.querySelector?.(`input[name="${MODULE}.${key}"]`);
+        if (!input || input.dataset.dxPicker)
+            continue;
+        input.dataset.dxPicker = "1";
+        input.placeholder = "#rrggbb";
+        const picker = document.createElement("input");
+        picker.type = "color";
+        picker.style.cssText = "flex:0 0 32px;width:32px;height:28px;padding:0;margin-left:6px;border:1px solid #666;cursor:pointer";
+        const valid = (v) => /^#[0-9a-f]{6}$/i.test(String(v).trim());
+        picker.value = valid(input.value) ? input.value.trim() : TINT_DEFAULTS[key];
+        picker.addEventListener("input", () => { input.value = picker.value; });
+        input.addEventListener("input", () => { if (valid(input.value))
+            picker.value = input.value.trim(); });
+        input.after(picker);
+    }
+}
+function tintOf(presetKey, colorKey) {
+    let preset;
+    try {
+        preset = String(game.settings.get(MODULE, presetKey));
+    }
+    catch { /* not registered */ }
+    return preset && preset !== "custom" && TINT_PRESETS[preset] ? TINT_PRESETS[preset][1] : tintColor(colorKey);
+}
+/** a colour setting as "#rrggbb" (a ColorField may hand back a Color object) */
+function tintColor(key) {
+    try {
+        const value = game.settings.get(MODULE, key);
+        let css = typeof value === "string" ? value.trim() : value?.css ?? (value !== null && value !== undefined ? String(value) : "");
+        if (/^[0-9a-f]{6}$/i.test(css))
+            css = "#" + css;
+        if (/^#[0-9a-f]{3}$/i.test(css))
+            css = "#" + css.slice(1).split("").map(c => c + c).join("");
+        return /^#[0-9a-f]{6}$/i.test(css) ? css.toLowerCase() : TINT_DEFAULTS[key];
+    }
+    catch {
+        return TINT_DEFAULTS[key];
+    }
+}
 function updateHealth(element, entry) {
     const health = barHealth(entry);
+    updateTint(element, health);
     let strip = element.querySelector(".dx-bar-health");
     if (!health) {
         strip?.remove();
@@ -428,8 +546,21 @@ async function action(event) {
     }
     if (target.dataset.action === "drag-bar")
         return;
-    if (target.dataset.action === "recenter-bar") {
-        await game.settings.set(MODULE, "combatBarFreePosition", {});
+    if (target.dataset.action === "save-layout") {
+        const b = root?.getBoundingClientRect();
+        const free = freePosition();
+        const value = { x: Math.round(free?.x ?? b?.left ?? 0), y: Math.round(free?.y ?? b?.top ?? 0), size: portraitHeight() };
+        await game.settings.set(MODULE, "combatBarSavedLayout", value);
+        ui.notifications.info(`Combat bar position & size saved (${value.size} px).`);
+        return;
+    }
+    if (target.dataset.action === "load-layout") {
+        const saved = savedLayout();
+        if (!saved)
+            return;
+        if (canResize() && saved.size !== portraitHeight())
+            await game.settings.set(MODULE, "combatBarPortraitHeight", saved.size);
+        await game.settings.set(MODULE, "combatBarFreePosition", { x: saved.x, y: saved.y });
         return;
     }
     const combat = barCombat();
@@ -628,14 +759,14 @@ function render() {
     const endTurn = canEndTurn(combat);
     // GM-Edit: fixed layout – horizontal, centered, 9:16 portraits (110 × 196 px), Top or Bottom.
     // GM-Edit: portrait height 196 / 128 / 96 / 64 px, always 9:16
-    const size = [196, 128, 96, 64].includes(Number(barSetting("combatBarPortraitHeight"))) ? Number(barSetting("combatBarPortraitHeight")) : 196;
+    const size = portraitHeight();
     const dock = barDock();
     const docked = false;
     const orientation = "horizontal";
     const minimized = game.settings.get(MODULE, "combatBarMinimized");
     syncBottomDock(false, size);
     position();
-    const key = JSON.stringify([!!freePosition(), size, orientation, dock, minimized, barSetting("combatBarNameOnly"), combat?.id, combat?.round, combat?.turn, pending?.id, game.user?.isGM, mode, endTurn, turnPending, modePending,
+    const key = JSON.stringify([!!freePosition(), JSON.stringify(savedLayout() ?? null), size, orientation, dock, minimized, barSetting("combatBarNameOnly"), combat?.id, combat?.round, combat?.turn, pending?.id, game.user?.isGM, mode, endTurn, turnPending, modePending,
         entries.map(entry => [entry.id, entry.name, entry.img, entry.active, entry.hidden, entry.defeated, !!entry.token, entry.combatant?.initiative ?? null])]);
     if (key === renderKey) {
         const byId = new Map(entries.map(entry => [entry.id, entry]));
@@ -663,6 +794,7 @@ function render() {
     root.dataset.turnKey = turnKey;
     // GM-Edit: the bar is only visible while tokens are in a (running or prepared) combat.
     root.hidden = !(combat || pending) || !entries.length;
+    addResizeHandles();
     const toolbar = document.createElement("div");
     toolbar.className = "dx-bar-display";
     const collapse = button(minimized ? "+" : "−", minimized ? "Restore combat bar" : "Minimize combat bar", "minimize");
@@ -672,8 +804,12 @@ function render() {
     // GM-Edit: move handle – and "back to the centre" while the bar is placed freely
     const icon = (b, name) => { const i = document.createElement("i"); i.className = `fas ${name}`; i.setAttribute("aria-hidden", "true"); b.append(i); return b; };
     if (dock === "top" || dock === "bottom") {
-        toolbar.append(icon(button("", "Drag to move the combat bar", "drag-bar"), "fa-up-down-left-right"));
-        toolbar.append(icon(button("", "Back to the centre", "recenter-bar"), "fa-arrows-to-dot")); // always shown
+        // save the current position & portrait size – and go back to them
+        toolbar.append(icon(button("", "Save position & size of the combat bar", "save-layout"), "fa-floppy-disk"));
+        const saved = savedLayout();
+        const load = icon(button("", saved ? `Back to the saved position & size (${saved.size} px)` : "No position & size saved yet", "load-layout"), "fa-arrow-rotate-left");
+        load.disabled = !saved;
+        toolbar.append(load);
     }
     const settings = button("", "Combat Bar settings", "settings");
     const gear = document.createElement("i");
@@ -917,7 +1053,7 @@ export function registerCombatBar() {
     const layoutChanged = () => { refresh(); void publishBarLayout().catch(report); };
     game.settings.register(MODULE, "combatBarShareLayout", {
         name: "Use the GM's combat bar layout for everyone",
-        hint: "Position, portrait size, layout and tooltips of the combat bar follow the GM's own Combat Bar settings on every user and device. Minimizing stays per user.",
+        hint: "Position, layout and tooltips of the combat bar follow the GM's own Combat Bar settings on every user and device. Portrait size and minimizing stay per user.",
         scope: "world", config: true, type: Boolean, default: true, onChange: () => { refresh(); void publishBarLayout().catch(report); },
     });
     game.settings.register(MODULE, "combatBarSharedLayout", {
@@ -988,13 +1124,40 @@ export function registerCombatBar() {
     game.settings.register(MODULE, "combatBarFreePosition", {
         name: "Combat bar position", scope: "client", config: false, type: Object, default: {}, onChange: () => { refresh(); position(); },
     });
+    game.settings.register(MODULE, "combatBarSavedLayout", {
+        name: "Combat bar saved position & size", scope: "client", config: false, type: Object, default: {}, onChange: refresh,
+    });
     game.settings.register(MODULE, "combatBarMinimized", {
         name: "Combat bar minimized", scope: "client", config: false, type: Boolean, default: false, onChange: refresh,
     });
     game.settings.register(MODULE, "combatBarPortraitHeight", {
-        name: "Portrait size", hint: "Height of the combat bar portraits (always 9:16). The active combatant is shown 30 % larger.",
-        scope: "client", config: true, type: String, default: "196",
-        choices: { "196": "Extra large (196 px)", "128": "Large (128 px)", "96": "Medium (96 px)", "64": "Small (64 px)" }, onChange: layoutChanged,
+        name: "Portrait size", hint: "Height of the combat bar portraits in px (64–256, always 9:16) – or drag a corner of the combat bar. The active combatant is shown 30 % larger.",
+        scope: "client", config: true, type: Number, default: 196, range: { min: 64, max: 256, step: 4 }, onChange: layoutChanged,
+    });
+    game.settings.register(MODULE, "combatBarDamageTint", {
+        name: "Red damage tint on portraits", hint: "Combat bar portraits turn red from the bottom up as the character loses HP (Black ICE / Demons: REZ). Shown to whoever sees the health strip: the GM for everybody, players for their own characters.",
+        scope: "world", config: true, type: Boolean, default: true, onChange: () => refresh(),
+    });
+    // v1.0.27: plain text settings ("#rrggbb") with a colour picker added in the settings window – the ColorField lost
+    // some colours (black came back as the default)
+    const colorType = String;
+    Hooks.on("renderSettingsConfig", (_app, html) => addTintPickers(html?.[0] ?? html));
+    const presets = Object.fromEntries(Object.entries(TINT_PRESETS).map(([key, [label]]) => [key, label]));
+    game.settings.register(MODULE, "combatBarTintPreset", {
+        name: "Damage tint colour", hint: "Colour of the damage tint on the portraits of characters (HP) – or \"Own colour code\" and pick it below.",
+        scope: "world", config: true, type: String, choices: presets, default: "orange", onChange: () => refresh(),
+    });
+    game.settings.register(MODULE, "combatBarTintPresetIce", {
+        name: "Damage tint colour: Black ICE / Demons", hint: "Colour of the damage tint on the portraits of Black ICE and Demons (REZ) – or \"Own colour code\" and pick it below.",
+        scope: "world", config: true, type: String, choices: presets, default: "purple", onChange: () => refresh(),
+    });
+    game.settings.register(MODULE, "combatBarTintColor", {
+        name: "Damage tint: own colour code", hint: "Used for characters when \"Own colour code\" is chosen above.",
+        scope: "world", config: true, type: colorType, default: TINT_DEFAULTS.combatBarTintColor, onChange: () => refresh(),
+    });
+    game.settings.register(MODULE, "combatBarTintColorIce", {
+        name: "Damage tint: own colour code for Black ICE / Demons", hint: "Used for Black ICE and Demons when \"Own colour code\" is chosen above.",
+        scope: "world", config: true, type: colorType, default: TINT_DEFAULTS.combatBarTintColorIce, onChange: () => refresh(),
     });
     game.settings.register(MODULE, "combatBarNameOnly", {
         name: "Hide combat bar tooltip instructions", hint: "Show only the actor's name in combat bar portrait tooltips, without click instructions.",

@@ -1,4 +1,4 @@
-# Combat HUD dX v1.0.12
+# Combat HUD dX v1.0.37
 
 An **unofficial add-on** for **[Pneuma's Combat Tools](https://github.com/GMPneuma/PneumaCombatTools)** (required): a combat bar and a Readouts line at the Biomonitor of Combat Tools.
 
@@ -13,13 +13,18 @@ The combat bar stays **inactive until you toggle tokens into combat** on the map
 
 ## Features
 
-- **Combat bar**: 9:16 portraits at the top or bottom of the screen, freely movable (button back to the centre), initiative badges, Roll All / Roll NPCs, manual initiative, End Turn, movement modes, one shared layout set by the GM
+- **Combat bar**: 9:16 portraits at the top or bottom of the screen, **movable by dragging any free spot**, **resizable at its corners by every user for himself** (portraits 64–256 px), **save position & size** and jump back to them with one click, initiative badges, Roll All / Roll NPCs, manual initiative, End Turn, movement modes, one shared layout set by the GM
+- **Red damage tint** (option): portraits fill with colour from the bottom up as HP / REZ go down (colour for characters and for Black ICE / Demons in the settings: Red, Green, Blue, Purple, Turquoise, Orange, Pink or an own colour code) – the GM sees it for everybody, players for their own characters
 - **Black ICE & Demons** show their **REZ** instead of HP in the portrait strip
 - **Readouts** in one line right below the Biomonitor of Combat Tools: **Armor** (Head · Body · Shield after ablation) and **Luck** – the GM sets for everyone what is shown and how (**bar, number, or both**)
+- **Biomonitor movable and scalable**: drag Combat Tools' Biomonitor at any free spot, resize it at its corners (50–120 %, everything scales), per user – **save position & size** and jump back to them with one click, double-click a corner to put it back
+- **Biomonitor only with a selected token** (option, on by default): Combat Tools' Biomonitor and the Readouts disappear while no token is selected
 - **Effects dropdown** (GM) in the Readouts: every active effect and critical injury of the character – click to open its sheet, remove one or all at once (restorable), the dropdown stays open while you work
 - Combat Tools' full-screen HUD animations (new effects like On Fire, HUD messages) follow the GM: switched off in the GM's own settings, they are off for every player (world setting, can be turned off)
 - Works together with Combat Tools: its movement rules, End Turn handling, Players list and Biomonitor keep working unchanged
 - Takes over your combat bar settings from Combat Tools on the first start and switches Combat Tools' own combat bar off on every client (world setting, can be turned off)
+- **Scene navigation by folder** (GM, option): a small folder button below the scene navigation's toggle – "All scenes" (Show in Navigation) and / or one or more folders of the Scenes tab (ticked in a list that stays open); the navigation then shows only their scenes (sub-folders too, the active scene always)
+- **Scene card lock** (GM): a lock below the folder button – open, drag the scene cards smoothly to any place (also scenes from the folders that are not in the navigation); closed, nothing moves
 - NET Architecture (≥ v1.5.6): "Toggle Combat State" in the NET window opens this combat bar
 
 ## Installation

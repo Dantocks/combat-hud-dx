@@ -5,15 +5,16 @@ export const MOVEMENT_MODES = {
     default: "Default", none: "No Movement", combat: "Combat Move", free: "Free-Move",
 };
 // GM-Edit: the GM's combat bar layout is used by every user and device.
-export const SHARED_BAR_KEYS = ["combatBar", "combatBarDock", "combatBarPortraitHeight", "combatBarSize", "combatBarOrientation", "combatBarFullWidth", "combatBarResizeMacros", "combatBarNameOnly"];
+// v1.0.16: the portrait size is not shared – every user sets his own (drag a corner / Portrait size)
+export const SHARED_BAR_KEYS = ["combatBar", "combatBarDock", "combatBarSize", "combatBarOrientation", "combatBarFullWidth", "combatBarResizeMacros", "combatBarNameOnly"];
 export const DEFAULT_SHARED_LAYOUT = {
-    combatBar: true, combatBarDock: "bottom", combatBarPortraitHeight: "196", combatBarSize: "96", combatBarOrientation: "vertical",
+    combatBar: true, combatBarDock: "bottom", combatBarPortraitHeight: 196, combatBarSize: "96", combatBarOrientation: "vertical",
     combatBarFullWidth: false, combatBarResizeMacros: true, combatBarNameOnly: false,
 };
 export const layoutShared = () => !!game.settings.get(MODULE, "combatBarShareLayout");
 /** Layout value for this client: GMs use their own settings, everybody else the GM's published layout. */
 export function barSetting(key) {
-    if (layoutShared() && !game.user?.isGM) {
+    if (layoutShared() && !game.user?.isGM && SHARED_BAR_KEYS.includes(key)) {
         const layout = game.settings.get(MODULE, "combatBarSharedLayout");
         const value = layout && Object.hasOwn(layout, key) ? layout[key] : DEFAULT_SHARED_LAYOUT[key];
         return value;

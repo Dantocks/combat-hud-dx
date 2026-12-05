@@ -1,10 +1,39 @@
-// Combat HUD dX v1.0.12
+// Combat HUD dX v1.0.37
 // An unofficial add-on for Pneuma's Combat Tools: a reworked combat bar, running next to the original
 // Pneuma's Combat Tools (required). Combat Tools keeps the movement rules, End Turn handling, the Players list and
 // its Biomonitor; this module adds the combat bar and a Readouts line at the Biomonitor (Armor, Luck).
 // Based on Pneuma's Combat Tools by GMPneuma – unofficial content under the R. Talsorian Games Homebrew Content Policy.
 //
 // Changelog
+//  v1.0.37: fix – scene navigation: the chosen folders are shown right after starting Foundry (not only after a click).
+//  v1.0.36: scene navigation – "All scenes" (Show in Navigation) can be ticked together with folders.
+//  v1.0.35: scene navigation – lock (GM) below the folder button: open, the scene cards can be dragged smoothly to any place; closed, nothing moves.
+//  v1.0.34: fix – scene navigation by folder: clicking a scene no longer swaps it with its neighbour.
+//  v1.0.33: scene navigation by folder – the scenes keep Foundry's navigation order (scenes not in the navigation after them).
+//  v1.0.32: scene navigation – the folder drop-down is a small button below the navigation toggle (takes no width from the scenes).
+//  v1.0.31: GM – scene navigation: drop-down "All scenes" / folders of the Scenes tab (several at once) – shows only their scenes.
+//  v1.0.30: Token HUD – buttons other modules put into Combat Tools' column a second time (e.g. Toggle Combat State) are removed there.
+//  v1.0.29: defeated combatants: no damage tint – only the grey portrait.
+//  v1.0.28: Biomonitor at the bottom of the screen: the actor's name and the messages sit above it (no room below).
+//  v1.0.27: fix – own damage tint colours work (any colour code, also black); colour picker next to the field.
+//  v1.0.26: damage tint colour as a choice – Red, Green, Blue, Purple, Turquoise, Orange (default), Pink (Black ICE / Demons:
+//          Purple) or an own colour code.
+//  v1.0.25: damage tint colours in the settings – one for characters, one for Black ICE / Demons.
+//  v1.0.24: the Biomonitor can no longer be dragged or resized off the screen.
+//  v1.0.23: combat bar portraits turn red from the bottom up as HP (REZ) go down – option "Red damage tint on portraits".
+//  v1.0.22: Biomonitor: bigger corner hitbox; save / load buttons right-aligned in the Vitals column.
+//  v1.0.21: Biomonitor: corners and save / load buttons only while the mouse is over it.
+//  v1.0.20: Biomonitor: "Save position & size" and "Back to the saved position & size" buttons (top left), like the combat bar.
+//  v1.0.19: Biomonitor of Combat Tools movable (drag any free spot) and scalable at its corners (50–120 %, name /
+//          messages and Readouts scale along), per user; double-click a corner: back to its corner and 100 %.
+//  v1.0.18: fix – the Biomonitor is in the right spot at once when a token is selected (hidden invisibly instead of removed
+//          from the layout, so Combat Tools keeps placing it; the Readouts keep their place too).
+//  v1.0.17: option "Biomonitor only with a selected token" (on): Combat Tools' Biomonitor (and the Readouts) are hidden
+//          while no token is selected.
+//  v1.0.16: portrait size per user – players resize the combat bar at its corners too (not part of the GM's shared layout).
+//  v1.0.15: drag button removed – the combat bar moves from any free spot.
+//  v1.0.14: "Back to the centre" replaced by "Save position & size" and "Back to the saved position & size".
+//  v1.0.13: combat bar resizable at its corners – portraits 64–256 px (9:16); the setting is a slider now.
 //  v1.0.12: README / description reworded.
 //  v1.0.11: texts – an unofficial add-on for Pneuma's Combat Tools.
 //  v1.0.10: Effects dropdown: click an entry to open the critical injury / effect sheet.
@@ -28,6 +57,9 @@
 import { registerCombatBar } from "./combat-bar.js";
 import { registerCombatBarSettings } from "./combat-bar-settings.js";
 import { registerReadouts } from "./readouts.js";
+import { registerBiomonitorLayout } from "./biomonitor.js";
+import { registerHudCompat } from "./hud-compat.js";
+import { registerSceneNav } from "./scene-nav.js";
 const MODULE = "pneuma-combat-hud-dx";
 const PCT = "pneuma-combattools";
 const pctActive = () => !!game.modules?.get(PCT)?.active;
@@ -53,13 +85,44 @@ Hooks.once("init", () => {
     game.settings.register(MODULE, "migrated", { scope: "client", config: false, type: Boolean, default: false });
     game.settings.register(MODULE, "migratedWorld", { scope: "world", config: false, type: Boolean, default: false });
     registerReadouts();
+    registerBiomonitorLayout();
+    registerHudCompat();
+    registerSceneNav();
+    // Combat Tools' Biomonitor only while a token is selected (otherwise it shows the assigned character all the time)
+    game.settings.register(MODULE, "biomonitorNeedsToken", {
+        name: "Biomonitor only with a selected token", hint: "Hide the Biomonitor of Pneuma's Combat Tools (and the Readouts below it) while no token is selected on the map. Select a token and it is there again.",
+        scope: "world", config: true, type: Boolean, default: true, onChange: () => syncBiomonitor(),
+    });
+    for (const hook of ["controlToken", "canvasReady", "deleteToken"])
+        Hooks.on(hook, () => syncBiomonitor());
 });
+/** body class "dx-bio-hidden": the CSS hides the Biomonitor, its attachments and the Readouts */
+let bioTimer;
+function syncBiomonitor() {
+    clearTimeout(bioTimer);
+    // selecting another token releases the old one first – decide after both changes
+    bioTimer = setTimeout(() => {
+        let on = true;
+        try {
+            on = game.settings.get(MODULE, "biomonitorNeedsToken") !== false;
+        }
+        catch { /* not registered */ }
+        const hide = on && !(canvas?.tokens?.controlled?.length);
+        if (document.body.classList.contains("dx-bio-hidden") !== hide) {
+            document.body.classList.toggle("dx-bio-hidden", hide);
+            Hooks.callAll("dxBiomonitorVisibility", !hide);
+            // let Combat Tools and the Readouts place everything for the new state right away
+            window.dispatchEvent(new Event("resize"));
+        }
+    }, 0);
+}
 Hooks.once("ready", () => {
     if (!pctActive())
         return;
     // each step on its own: one failing must not keep the others from running
     for (const step of [migrate, hidePCTBar, followGM])
         void step().catch(error => console.error(MODULE, step.name, error));
+    syncBiomonitor();
 });
 /** Combat Tools' own bar off on this client (a client setting – every user has their own) */
 async function hidePCTBar() {
@@ -125,7 +188,7 @@ async function migrate() {
             }
         };
         await take("combatBarDock", DOCK);
-        await take("combatBarPortraitHeight", (v) => ["196", "128", "96", "64"].includes(String(v)) ? String(v) : "196");
+        await take("combatBarPortraitHeight", (v) => Math.min(256, Math.max(64, Number(v) || 196)));
         await take("combatBarNameOnly");
         await take("combatBarMinimized");
         await take("combatBarFreePosition");

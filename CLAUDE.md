@@ -1,0 +1,142 @@
+# CLAUDE.md – pneuma-combat-hud-dx (Combat HUD dX)
+
+## 1. Zweck
+- Inoffizielles Add-on für Pneuma's Combat Tools (Modul `pneuma-combattools`, Pflicht). Es ergänzt die Kampfanzeige.
+- **Combat-Bar:**
+  - Portraits im 9:16-Format, oben, unten oder frei platzierbar, an den Ecken skalierbar.
+  - Initiative-Badges und -Buttons, REZ-Leiste für Black ICE und Demons.
+  - Vorbereitete Encounter.
+  - Rote Schadens-Tönung von unten, je nach HP bzw. REZ. Besiegte Combatants werden grau.
+  - Geteiltes Layout des GMs.
+- **Readouts** unter dem Biomonitor der Combat Tools: Armor (Head, Body, Shield) und Luck, dazu ein Effects-Dropdown.
+- **Biomonitor der Combat Tools:**
+  - pro Nutzer verschiebbar und skalierbar (50–120 %)
+  - mit Speichern und Laden der Position
+  - optional nur sichtbar, solange ein Token ausgewählt ist
+- **Token HUD:** entfernt doppelte Buttons in der Spalte der Combat Tools.
+- **Szenen-Navigation (nur GM):**
+  - Ordnerfilter mit Mehrfachauswahl, kombinierbar mit „All scenes“.
+  - Ein Schloss zum freien Verschieben der Szenenkarten per Drag.
+- Am Spieltisch: übersichtlichere Kämpfe in Cyberpunk RED, auch mit Black ICE und Demons aus dem NET-Modul, und eine aufgeräumte Szenenleiste für den GM.
+
+## 2. Aufbau
+- `module.json`: Manifest.
+  - `requires`: `pneuma-combattools`.
+  - System: `cyberpunk-red-core`.
+  - Foundry minimum und maximum 12.
+  - GitHub-URLs (siehe 7.).
+- `scripts/main.js`:
+  - Einstieg und Changelog im Kopfkommentar.
+  - Allgemeine Einstellungen: `hidePCTBar`, `noHUDAnimations`, `gmHUDAnimations`, `biomonitorNeedsToken`.
+  - Übernahme der Einstellungen aus den Combat Tools (`migrated`, `migratedWorld`).
+  - Registriert alle Teile.
+- `scripts/combat-bar.js`: die Combat-Bar.
+  - Zeichnen, Verschieben, Skalieren, Tönung, Layout.
+  - Ihre Einstellungen.
+  - Farbwähler in den Einstellungen (`addTintPickers`).
+- `scripts/combat-bar-state.js`: welcher Kampf bzw. Encounter angezeigt wird, Einträge, Dock, Bewegungsmodus, geteiltes Layout (`SHARED_BAR_KEYS`).
+- `scripts/combat-bar-flyout.js`: aufklappendes Panel der Bar.
+- `scripts/combat-bar-turn.js`: End-Turn-Anfragen über den Socket-Kanal der Combat Tools.
+- `scripts/combat-bar-settings.js` und `scripts/settings-ui.js`: Fenster „Configure Combat Bar“ in Foundrys eigenem Einstellungs-Markup. `templates/combat-bar-settings.hbs` gehört dazu.
+- `scripts/encounter.js`: Encounter der aktuellen Szene. Liest Flags der Combat Tools, z. B. `flags.pneuma-combattools.evasionEpoch`.
+- `scripts/biomonitor.js`: Layout des Biomonitors (Drag, Ecken, Speichern und Laden, auf dem Bildschirm halten).
+- `scripts/readouts.js`: Readouts-Panel unter oder über dem Biomonitor. Es verändert den Biomonitor selbst nie.
+- `scripts/hud-compat.js`: entfernt Duplikate in `.pneuma-combat-column` des Token HUD.
+- `scripts/scene-nav.js`: Ordnerfilter, Schloss und Drag für die Szenen-Navigation (GM).
+- `scripts/shared.js` (escapeHTML, `primaryGM`), `scripts/socket-health.js` (prüft den Socket der Combat Tools), `scripts/update-path.js` (prüft, ob ein Update einen Pfad berührt).
+- `styles/combat-hud-dx.css`.
+- `README.md`: Englisch.
+- Die JS-Dateien sehen aus wie TypeScript-Ausgabe aus der GM-Edit-Fassung der Combat Tools. Sie werden direkt als JS bearbeitet. Ob es TS-Quellen gibt: [unklar – bitte prüfen].
+
+## 3. Wichtige Entscheidungen
+- **Herkunft:** Die Combat-Bar stammt aus meiner GM-Edit-Fassung von Pneuma's Combat Tools und wurde als eigenes Add-on herausgelöst. Es läuft neben den originalen Combat Tools.
+  - Die Combat Tools behalten Bewegungsregeln, End Turn, die Players-Liste und den Biomonitor.
+  - Ihre eigene Bar wird pro Client ausgeblendet (`hidePCTBar`).
+- **End Turn** geht über den Socket-Kanal der Combat Tools (`module.pneuma-combattools`). Das Manifest von dX hat deshalb keinen eigenen Socket.
+- **Geteiltes Layout:** Das Layout der Bar teilt der GM für alle (`combatBarShareLayout`, `combatBarSharedLayout`). Die Portrait-Größe ist pro Client und nicht Teil des geteilten Layouts, damit Spieler selbst skalieren können.
+- **Bedienung der Bar:** Kein Drag-Button, die Bar bewegt sich von jeder freien Stelle aus. Statt „Back to the centre“ gibt es „Save position & size“ und „Back to the saved position & size“.
+- **Biomonitor ohne Token:** wird mit `visibility` versteckt, nicht mit `display: none`. Sonst platzieren die Combat Tools ihn verzögert oder falsch. Zusätzlich wird ein Resize-Event ausgelöst.
+- **Biomonitor-Layout:** Die Inline-Positionen der Combat Tools werden per Body-Klasse `dx-bio-custom` und CSS-Variablen (`--dx-bio-x/y/scale/w`, `--dx-att-y`) überschrieben. Der Biomonitor bleibt immer ganz auf dem Bildschirm. Ist unten kein Platz, rücken Name und Meldungen über ihn.
+- **Tönungsfarben:** String-Settings mit eigenem `<input type=color>`. Foundrys ColorField war unzuverlässig: Schwarz sprang auf den Standard zurück.
+  - Auswahl: Rot, Grün, Blau, Lila, Türkis, Orange, Rosa oder eigener Code.
+  - Standard: Orange für Charaktere, Lila für Black ICE und Demons.
+- **Effects-Dropdown:** Das Verbergen von Effekten wurde wieder entfernt. Es gibt nur Entfernen und Wiederherstellen (GM).
+- **Animationen:** Die Vollbild-HUD-Animationen der Combat Tools sind für alle standardmäßig aus.
+- **Szenen-Navigation:**
+  - Zuerst geplant: Abenteuer aus dem Makro „Scenes and Progress Tracker“ mit Szenenordnern verknüpfen. Das wurde als zu kompliziert verworfen. Jetzt ist es eine reine Ordnerauswahl ohne Tracker.
+  - Das erste breite Dropdown kostete Platz in der Leiste. Jetzt ist es ein kleiner Icon-Button unter dem Ein-/Ausklapp-Pfeil, darunter das Schloss.
+  - **Reihenfolge:** Foundrys Navigationsreihenfolge (`navOrder`), nicht die des Szenen-Tabs. Mit der Tab-Reihenfolge sprang z. B. „Home“ nach rechts. Die aktive bzw. angesehene Szene bestimmt den Platz nicht mit, sonst tauschten Karten beim Anklicken die Plätze.
+  - **Drag:** Eigenes Pointer-Drag (Schloss offen) ersetzt Foundrys HTML-Drag. Foundry kann Szenen ohne „Show in Navigation“ nicht sortieren. Per Hand platzierte Szenen bekommen das Scene-Flag `navPlaced`.
+  - **Start:** Der Getter `SceneNavigation.prototype.scenes` wird schon in `init` gepatcht. Nach `ready` wird mehrfach neu gezeichnet, weil Foundry ein `render()` verwirft, solange es selbst zeichnet. Sonst fehlten die Ordnerszenen nach dem Start.
+  - **„All scenes“** ist mit Ordnern kombinierbar. Ohne Ordner bleibt es immer an. Wird der letzte Ordner abgewählt, schaltet es sich wieder ein.
+  - Spieler sind nicht betroffen.
+
+## 4. Daten
+- **Client-Settings:**
+  - Bar: `combatBarPortraitHeight`, `combatBarSavedLayout`, `combatBarMinimized` u. a.
+  - Biomonitor: `biomonitorLayout`, `biomonitorSavedLayout`.
+  - Szenen-Navigation: `sceneNavFolders` (JSON-Liste von Ordner-IDs), `sceneNavAll`, `sceneNavLocked`.
+- **World-Settings:**
+  - Bar: `combatBarSharedLayout`, `combatBarShareLayout`.
+  - Tönung: `combatBarDamageTint`, `combatBarTintPreset`, `combatBarTintPresetIce`, `combatBarTintColor`, `combatBarTintColorIce`.
+  - Readouts: `readouts` (was angezeigt wird: Balken, Zahl oder beides).
+  - Szenen-Navigation: `sceneNavByFolder`.
+  - Scope einzelner weiterer Keys: [unklar – bitte prüfen].
+- **Flags:**
+  - Scene-Flag `navPlaced` (`flags.pneuma-combat-hud-dx`).
+  - Gelesen werden Flags der Combat Tools an Combat und Combatants (`flags.pneuma-combattools.*`).
+- **Eigene Datensätze:** keine. Neue Einträge sind z. B. neue Tönungsvorlagen in `TINT_PRESETS` und `TINT_DEFAULTS` (combat-bar.js).
+
+## 5. Kompatibilität
+- Nur Foundry VTT V12 (minimum und maximum 12, verified 12.343). System `cyberpunk-red-core`.
+- **Pflicht:** Pneuma's Combat Tools (`pneuma-combattools`, Original von GMPneuma). Das Add-on hängt an deren DOM:
+  - `#pneuma-eye-hud` (Biomonitor)
+  - `#pneuma-eye-attachments` (Bereich darunter)
+  - `.col.right.pneuma-combat-column` (Spalte im Token HUD)
+  - an Settings, Flags und Socket der Combat Tools
+- Verwendete Foundry-APIs:
+  - Hooks `init`, `ready`, `canvasReady`, `canvasTearDown`, `controlToken`, `refreshToken`, `updateToken`, `updateCombat`, `updateCombatant`, `updateSetting`, `clientSettingChanged`, `renderTokenHUD`, `renderSettingsConfig`, `renderSceneNavigation`, `renderHotbar`.
+  - Prototyp-Patch an `CONFIG.ui.nav` (`SceneNavigation`).
+  - `Scene.updateDocuments` (`navOrder`).
+  - `game.socket` über den Kanal der Combat Tools.
+
+## 6. Zusammenspiel mit den anderen Modulen
+- **cpr-net-architecture:**
+  - Kein gemeinsamer Code.
+  - Das NET-Modul öffnet über „Toggle Combat State“ die Bar von dX, wenn es aktiv ist (setzt `combatBarMinimized`).
+  - Die REZ-Leiste der Bar zeigt Black ICE und Demons aus den NET-Kämpfen.
+  - `hud-compat.js` entfernt z. B. den doppelten Button „Toggle Combat State“.
+  - Beide Module stammen aus derselben GM-Edit-Fassung von Pneuma's Combat Tools, ohne gemeinsame Bibliothek.
+- **nc-atlas-map:** kein Zusammenhang.
+
+## 7. Regeln für die Arbeit am Modul
+- Öffentlich ist, was es heute schon ist. Daran wird nichts geändert: kein Repo zurückziehen, nichts neu veröffentlichen.
+  - `module.json` enthält GitHub-URLs (github.com/Dantocks/combat-hud-dx).
+  - Ob dieses Repo bzw. seine Releases öffentlich sind: [unklar – bitte prüfen].
+- Bisher wird das Modul bewusst **ohne Ankündigungen** geführt: **keine Release- und keine Discord-Texte**, außer ich bitte ausdrücklich darum.
+- Es enthält Code aus Pneuma's Combat Tools (GMPneuma). Der Hinweis darauf und auf die Homebrew Content Policy von R. Talsorian bleibt in README, Beschreibung und Kopfkommentar.
+- In allen Texten das Modul **nie „Fork“ nennen**, sondern „unofficial add-on for Pneuma's Combat Tools“.
+- Code wird **nur nach meinem ausdrücklichen „Go“** geändert. Vor größeren Features die Details abstimmen.
+- Mit mir wird **Deutsch** gesprochen. UI- und README-Texte sind **Englisch**.
+- Bei jeder Änderung:
+  - Version in `module.json` erhöhen, auch die download-URL darin.
+  - Changelog-Zeile oben in main.js.
+  - Auslieferung als Zip mit Version im Dateinamen. Die Dateien liegen direkt im Zip.
+  - Die aktuelle Version steht in `module.json`.
+
+## 8. Bekannte Probleme und offene Ideen
+- Szenen-Navigation (Ordnerfilter, Schloss, Drag) ist nur mit nachgebauten Testumgebungen geprüft, nicht systematisch in echtem Foundry.
+- Das mehrfache Neuzeichnen nach dem Start ist ein Workaround mit Zeitverzögerungen (`setTimeout`).
+- Alles hängt an DOM und Klassennamen der Combat Tools. Ein Update der Combat Tools kann Biomonitor-Layout, Readouts und HUD-Aufräumen brechen.
+- Szenen aus gewählten Ordnern erscheinen auch ohne „Show in Navigation“. Das ist gewollt.
+- Offene Ideen: [unklar – bitte prüfen].
+
+## 9. Testen
+- Syntax: `node --check` für jede Datei in `scripts/`.
+- Bisher gab es Browser-Tests mit Playwright gegen nachgebaute Seiten, z. B. Szenenleiste und Biomonitor. Sie lagen nur in Claudes Arbeitsordner und sind nicht Teil des Repos.
+- In echtem Foundry:
+  1. Zip auf dem Desktop-PC in `Data/modules/pneuma-combat-hud-dx/` entpacken. Pneuma's Combat Tools muss aktiv sein.
+  2. Foundry neu laden.
+  3. GM: Kampf mit Tokens starten (auch mit Black ICE), Bar, Tönung, Biomonitor, Readouts und Szenenleiste prüfen.
+  4. Mit einem zweiten Browser-Login als Spieler prüfen: eigene Portrait-Größe, Biomonitor, keine Szenen-Navigation-Funktionen.
+- Wenn alles läuft, den Stand mit dem Sync-Skript vom Desktop auf den Oracle-Server übertragen. Der Server ist die LIVE-Maschine.

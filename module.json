@@ -2,7 +2,7 @@
   "id": "pneuma-combat-hud-dx",
   "title": "Combat HUD dX",
   "description": "Unofficial add-on for Pneuma's Combat Tools (required): a combat bar (9:16 portraits, top/bottom, free position, initiative, REZ for Black ICE – active once tokens are toggled into combat) and a Readouts line at the Biomonitor (Armor, Luck, effects). Uses code from Pneuma's Combat Tools by GMPneuma. Created with Claude.ai.",
-  "version": "1.0.12",
+  "version": "1.0.37",
   "authors": [
     {
       "name": "Dantocks"
@@ -35,5 +35,5 @@
   ],
   "url": "https://github.com/Dantocks/combat-hud-dx",
   "manifest": "https://github.com/Dantocks/combat-hud-dx/releases/latest/download/module.json",
-  "download": "https://github.com/Dantocks/combat-hud-dx/releases/download/v1.0.12/pneuma-combat-hud-dx_v1.0.12.zip"
+  "download": "https://github.com/Dantocks/combat-hud-dx/releases/download/v1.0.37/pneuma-combat-hud-dx_v1.0.37.zip"
 }

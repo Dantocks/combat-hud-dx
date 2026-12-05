@@ -1,6 +1,7 @@
 // Combat HUD dX – Readouts panel: Armor (Head · Body · Shield after ablation) and Luck of the
 // character the Biomonitor of Pneuma's Combat Tools shows. A panel of its own that sits right below (or above) the
 // Biomonitor – it never changes the Biomonitor itself. What is shown and how (bar / number / both) is set by the GM.
+import { bioScale } from "./biomonitor.js";
 const MODULE = "pneuma-combat-hud-dx";
 const PCT = "pneuma-combattools";
 const STYLES = { both: "Bar and number", bar: "Bar only", number: "Number only" };
@@ -22,7 +23,7 @@ export function registerReadouts() {
         game.settings.register(MODULE, `readout${row.key}Style`, { name: `Readouts: ${row.label} display`, hint: "Bar, number, or both.", scope: "world", config: true, type: String, choices: STYLES, default: "both", onChange: redraw });
     }
     for (const hook of ["ready", "canvasReady", "controlToken", "updateActor", "updateToken", "updateItem", "createItem", "deleteItem",
-        "createActiveEffect", "updateActiveEffect", "deleteActiveEffect", "updateSetting"])
+        "createActiveEffect", "updateActiveEffect", "deleteActiveEffect", "updateSetting", "dxBiomonitorVisibility", "dxBiomonitorLayout"])
         Hooks.on(hook, redraw);
     Hooks.on("canvasTearDown", () => panel?.remove());
     // the dropdown closes on a click anywhere else
@@ -282,9 +283,13 @@ function hudRect(hud) {
 /** right below the Biomonitor (and its name / messages), same width – above it when there is no room below */
 function place(hud) {
     const r = hudRect(hud);
+    // v1.0.19: the Readouts scale with the Biomonitor (its own layout per user)
+    const s = bioScale();
+    panel.style.transformOrigin = "top left";
+    panel.style.transform = s !== 1 ? `scale(${s})` : "";
     panel.style.left = r.left + "px";
-    panel.style.width = r.width + "px";
-    const h = panel.offsetHeight;
+    panel.style.width = r.width / s + "px";
+    const h = panel.offsetHeight * s;
     const below = r.bottom + 2;
     panel.style.top = (below + h <= window.innerHeight - 4 ? below : Math.max(4, r.top - h - 2)) + "px";
 }
