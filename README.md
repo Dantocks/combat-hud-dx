@@ -1,4 +1,4 @@
-# Combat HUD dX v1.0.38
+# Combat HUD dX v1.0.39
 
 An **unofficial add-on** for **[Pneuma's Combat Tools](https://github.com/GMPneuma/PneumaCombatTools)** (required): a combat bar and a Readouts line at the Biomonitor of Combat Tools.
 
@@ -14,6 +14,7 @@ The combat bar stays **inactive until you toggle tokens into combat** on the map
 ## Features
 
 - **Combat bar**: 9:16 portraits at the top or bottom of the screen, **movable by dragging any free spot**, **resizable at its corners by every user for himself** (portraits 64–256 px), **save position & size** and jump back to them with one click, initiative badges, Roll All / Roll NPCs, manual initiative, End Turn, movement modes, one shared layout set by the GM
+- **Right-click a portrait** (GM): besides Foundry's own controls and "Enter initiative", **Remove combatant** takes it out of the combat (like switching "Toggle Combat State" off); **Toggle visibility** also hides / shows the token on the map (option in "Configure Combat Bar", on by default)
 - **Combat bar designs** (GM, in "Configure Combat Bar"): **Default**, **Biomonitor** (the look of Combat Tools' Biomonitor) or **Custom** – own colours for the background, the portrait frames, the active combatant and the end of round line, plus the width of the active frame and of the line
 - **Red damage tint** (option): portraits fill with colour from the bottom up as HP / REZ go down (colour for characters and for Black ICE / Demons in the settings: Red, Green, Blue, Purple, Turquoise, Orange, Pink or an own colour code) – the GM sees it for everybody, players for their own characters
 - **Black ICE & Demons** show their **REZ** instead of HP in the portrait strip

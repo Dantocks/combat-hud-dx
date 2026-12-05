@@ -1,10 +1,12 @@
-// Combat HUD dX v1.0.38
+// Combat HUD dX v1.0.39
 // An unofficial add-on for Pneuma's Combat Tools: a reworked combat bar, running next to the original
 // Pneuma's Combat Tools (required). Combat Tools keeps the movement rules, End Turn handling, the Players list and
 // its Biomonitor; this module adds the combat bar and a Readouts line at the Biomonitor (Armor, Luck).
 // Based on Pneuma's Combat Tools by GMPneuma – unofficial content under the R. Talsorian Games Homebrew Content Policy.
 //
 // Changelog
+//  v1.0.39: right-click menu of a portrait (GM): "Remove combatant" takes it out of the combat; option "Visibility toggle
+//          hides the token too" (on) – "Toggle visibility" also hides / shows the token on the map.
 //  v1.0.38: combat bar designs (GM, Configure Combat Bar): Default, Biomonitor (the look of Combat Tools' Biomonitor) or
 //          Custom (own colours for background, portrait frames, active combatant and end of round line); the end of
 //          round line has square ends.

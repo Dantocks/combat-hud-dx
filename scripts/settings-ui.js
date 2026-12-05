@@ -1,7 +1,7 @@
 // Combat HUD dX – the rows of the "Configure Combat Bar" window (Foundry's own settings markup)
 import { DESIGN_KEYS } from "./combat-bar-design.js";
 const MODULE = "pneuma-combat-hud-dx";
-export const COMBAT_BAR_SETTING_KEYS = ["combatBar", "combatBarDock", "combatBarPortraitHeight", "combatBarNameOnly", ...DESIGN_KEYS];
+export const COMBAT_BAR_SETTING_KEYS = ["combatBar", "combatBarDock", "combatBarPortraitHeight", "combatBarNameOnly", "combatBarHideToken", ...DESIGN_KEYS];
 /** Match Foundry v12 SettingsConfig row data, including native DataField inputs. */
 export function nativeSettingRows(keys) {
     return keys.flatMap(key => {

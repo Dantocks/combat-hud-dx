@@ -133,7 +133,9 @@ export async function showBarControls(root, row) {
             const result = game.user?.isGM && (action === "pingCombatant" || action === "panToCombatant")
                 ? navigateBarEntry(entry.id, action === "pingCombatant" ? "ping" : "pan")
                 : tracker._onCombatantControl(event);
-            void Promise.resolve(result).catch(error => ui.notifications.error(String(error)));
+            // v1.0.39: the visibility toggle hides / shows the token on the map too (option)
+            const done = action === "toggleHidden" ? Promise.resolve(result).then(() => syncTokenHidden(entry.combatant)) : result;
+            void Promise.resolve(done).catch(error => ui.notifications.error(String(error)));
             closeBarFlyout();
         });
         flyout.append(control);
@@ -159,8 +161,43 @@ export async function showBarControls(root, row) {
         });
         flyout.append(manual);
     }
+    // v1.0.39: take the combatant out of the combat (like switching "Toggle Combat State" off) – GM only
+    if (game.user?.isGM) {
+        const remove = document.createElement("a");
+        remove.className = "combatant-control";
+        remove.dataset.control = "dxRemoveCombatant";
+        remove.title = "Remove combatant";
+        remove.setAttribute("aria-label", remove.title);
+        remove.setAttribute("role", "button");
+        const icon = document.createElement("i");
+        icon.className = "fas fa-user-minus";
+        icon.setAttribute("aria-hidden", "true");
+        remove.append(icon);
+        remove.addEventListener("click", event => {
+            event.preventDefault();
+            event.stopPropagation();
+            const combatant = entry.combatant;
+            closeBarFlyout();
+            if (!combatant?.parent?.combatants?.has(combatant.id))
+                return;
+            void combatant.delete().catch(error => ui.notifications.error(String(error)));
+        });
+        flyout.append(remove);
+    }
     if (!flyout.children.length)
         closeBarFlyout();
+}
+/** v1.0.39: option "Visibility toggle hides the token too" – the token on the map takes the combatant's state */
+async function syncTokenHidden(combatant) {
+    let on = true;
+    try {
+        on = game.settings.get("pneuma-combat-hud-dx", "combatBarHideToken") !== false;
+    }
+    catch { /* not registered */ }
+    const token = combatant?.token;
+    if (!on || !game.user?.isGM || !token || token.hidden === !!combatant.hidden)
+        return;
+    await token.update({ hidden: !!combatant.hidden });
 }
 /** GM-Edit: dialog to set a combatant's initiative manually */
 async function enterInitiative(combatant) {
