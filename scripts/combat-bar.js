@@ -943,7 +943,7 @@ export function registerCombatBar() {
         scope: "client", config: true, type: Boolean, default: true, onChange: layoutChanged,
     });
     game.settings.register(MODULE, "combatBarDock", {
-        name: "Combat bar position", hint: "Choose where the combat bar appears.",
+        name: "Icon Bar position", hint: "Choose where the icon bar appears.",
         scope: "client", config: true, type: String, default: "bottom", choices: { "bottom": "Bottom", "top": "Top" },
         onChange: () => { layoutChanged(); Hooks.callAll("pneumaCombatBarDockChanged"); },
     });
