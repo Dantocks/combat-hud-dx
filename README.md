@@ -1,4 +1,4 @@
-# Combat HUD dX v2.0.1
+# Combat HUD dX v2.0.2
 
 An **unofficial add-on** for **[Pneuma's Combat Tools](https://github.com/GMPneuma/PneumaCombatTools)** (required): a combat bar and a Readouts line at the Biomonitor of Combat Tools.
 
@@ -24,6 +24,7 @@ The combat bar stays **inactive until you toggle tokens into combat** on the map
 - **Black ICE & Demons** show their **REZ** instead of HP in the portrait strip
 - **Readouts** in one line right below the Biomonitor of Combat Tools: **Armor** (Head · Body · Shield after ablation) and **Luck** – the GM sets for everyone what is shown and how (**bar, number, or both**)
 - **Biomonitor movable and scalable**: drag Combat Tools' Biomonitor at any free spot, resize it at its corners (50–120 %, everything scales), per user – **save position & size** and jump back to them with one click, double-click a corner to put it back
+- **Centre on the macro bar**: a button on the combat bar and on the Biomonitor centres each of them horizontally on Foundry's macro bar, per user – it stays centred (new combatants, resizing, window size) until you drag it
 - **Biomonitor only with a selected token** (option, on by default): Combat Tools' Biomonitor and the Readouts disappear while no token is selected
 - **Effects dropdown** (GM) in the Readouts: every active effect and critical injury of the character – click to open its sheet, remove one or all at once (restorable), the dropdown stays open while you work
 - Combat Tools' full-screen HUD animations (new effects like On Fire, HUD messages) follow the GM: switched off in the GM's own settings, they are off for every player (world setting, can be turned off)

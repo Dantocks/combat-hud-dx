@@ -1,4 +1,5 @@
 import { tokenPositionOnly } from "./update-path.js";
+import { macroBarCentre } from "./shared.js";
 import { openCombatBarSettings } from "./combat-bar-settings.js";
 import { barCombat, barDock, barEntries, barSetting, canEndTurn, layoutShared, DEFAULT_SHARED_LAYOUT, movementMode, MOVEMENT_MODES, pendingBarCombat, publishBarLayout, registerBarMovement, validMode } from "./combat-bar-state.js";
 import { requestEndTurn, registerBarTurns } from "./combat-bar-turn.js";
@@ -47,21 +48,24 @@ function position() {
         if (Number.isFinite(z) && z > 0)
             layers.push(z);
     }
+    followed = macroBarCentre();
     root.style.zIndex = String(layers.length ? Math.max(0, Math.min(...layers) - 1) : 19);
     // GM-Edit: dragged somewhere by this user – stays there (clamped into the window) until "back to the centre"
     const free = freePosition();
     if (free) {
-        placeFree(free.x, free.y);
+        placeFree(free.x, free.y, centred());
         return;
     }
     // GM-Edit: the bar is always centered on the visible canvas, docked at the top or the bottom.
     // v2.0.0: Foundry V13 lists the scenes in a column at the left – the bar moves aside instead of below it.
+    // v2.0.2: or centred on the macro bar (button) – as far as the left column and the sidebar leave room
+    const middle = centred() ? macroBarCentre() : edge / 2;
     const place = (top, bottom) => {
         const start = leftColumnEdge(top, bottom);
         const min = start ? start + 8 : 12;
         root.style.maxWidth = Math.max(150, edge - 12 - min) + "px";
         const width = root.offsetWidth;
-        root.style.left = Math.max(min, (edge - width) / 2) + "px";
+        root.style.left = Math.max(min, Math.min(middle - width / 2, edge - 12 - width)) + "px";
         root.style.right = "auto";
         root.style.transform = "none";
     };
@@ -78,7 +82,7 @@ function position() {
     const width = Math.min(root.offsetWidth, Math.max(150, edge - 24));
     for (const id of ["hotbar", "pvt-bottom-dock"]) {
         const bounds = visibleRect(document.getElementById(id));
-        if (bounds && bounds.left < (edge + width) / 2 && bounds.right > (edge - width) / 2 && bounds.top - 6 < bottom && bounds.top > window.innerHeight / 2)
+        if (bounds && bounds.left < middle + width / 2 && bounds.right > middle - width / 2 && bounds.top - 6 < bottom && bounds.top > window.innerHeight / 2)
             bottom = bounds.top - 6;
     }
     root.style.top = "auto";
@@ -91,10 +95,21 @@ function freePosition() {
     const value = game.settings.get(MODULE, "combatBarFreePosition");
     return value && Number.isFinite(value.x) && Number.isFinite(value.y) ? { x: value.x, y: value.y } : undefined;
 }
-function placeFree(x, y) {
+let followed; // macro bar centre of the last position()
+/** Foundry moves the macro bar without resizing it (scale, sidebar) – a centred bar follows */
+function followMacroBar() {
+    if (root && !root.hidden && !root.classList.contains("is-dragging") && centred() && Math.abs(macroBarCentre() - followed) > 1)
+        position();
+}
+/** v2.0.2: centred on the macro bar until the bar is dragged – works docked as well as placed freely */
+const centred = () => !!game.settings.get(MODULE, "combatBarFreePosition")?.centre;
+function placeFree(x, y, centre = false) {
     if (!root)
         return { x, y };
+    root.style.maxWidth = Math.max(150, window.innerWidth - 16) + "px";
     const width = root.offsetWidth, height = root.offsetHeight;
+    if (centre)
+        x = macroBarCentre() - width / 2;
     const left = Math.min(Math.max(0, x), Math.max(0, window.innerWidth - Math.min(width, window.innerWidth)));
     const top = Math.min(Math.max(0, y), Math.max(0, window.innerHeight - Math.min(height, 60)));
     root.style.transform = "none";
@@ -102,7 +117,6 @@ function placeFree(x, y) {
     root.style.bottom = "auto";
     root.style.left = left + "px";
     root.style.top = top + "px";
-    root.style.maxWidth = Math.max(150, window.innerWidth - 16) + "px";
     root.style.maxHeight = Math.max(100, window.innerHeight - top - 8) + "px";
     return { x: left, y: top };
 }
@@ -410,7 +424,7 @@ async function action(event) {
     if (target.dataset.action === "save-layout") {
         const b = root?.getBoundingClientRect();
         const free = freePosition();
-        const value = { x: Math.round(free?.x ?? b?.left ?? 0), y: Math.round(free?.y ?? b?.top ?? 0), size: portraitHeight() };
+        const value = { x: Math.round(free?.x ?? b?.left ?? 0), y: Math.round(free?.y ?? b?.top ?? 0), size: portraitHeight(), centre: centred() };
         await game.settings.set(MODULE, "combatBarSavedLayout", value);
         ui.notifications.info(`Combat bar position & size saved (${value.size} px).`);
         return;
@@ -421,7 +435,11 @@ async function action(event) {
             return;
         if (canResize() && saved.size !== portraitHeight())
             await game.settings.set(MODULE, "combatBarPortraitHeight", saved.size);
-        await game.settings.set(MODULE, "combatBarFreePosition", { x: saved.x, y: saved.y });
+        await game.settings.set(MODULE, "combatBarFreePosition", { x: saved.x, y: saved.y, centre: !!saved.centre });
+        return;
+    }
+    if (target.dataset.action === "centre-bar") {
+        await game.settings.set(MODULE, "combatBarFreePosition", { ...freePosition(), centre: true });
         return;
     }
     const combat = barCombat();
@@ -613,7 +631,7 @@ function render() {
     const orientation = "horizontal";
     const minimized = game.settings.get(MODULE, "combatBarMinimized");
     position();
-    const key = JSON.stringify([!!freePosition(), JSON.stringify(savedLayout() ?? null), size, orientation, dock, minimized, barSetting("combatBarNameOnly"), combat?.id, combat?.round, combat?.turn, pending?.id, game.user?.isGM, mode, endTurn, turnPending, modePending,
+    const key = JSON.stringify([!!freePosition(), centred(), JSON.stringify(savedLayout() ?? null), size, orientation, dock, minimized, barSetting("combatBarNameOnly"), combat?.id, combat?.round, combat?.turn, pending?.id, game.user?.isGM, mode, endTurn, turnPending, modePending,
         entries.map(entry => [entry.id, entry.name, entry.img, entry.active, entry.hidden, entry.defeated, !!entry.token, entry.combatant?.initiative ?? null])]);
     if (key === renderKey) {
         const byId = new Map(entries.map(entry => [entry.id, entry]));
@@ -656,6 +674,9 @@ function render() {
         const load = icon(button("", saved ? `Back to the saved position & size (${saved.size} px)` : "No position & size saved yet", "load-layout"), "fa-arrow-rotate-left");
         load.disabled = !saved;
         toolbar.append(load);
+        const centre = icon(button("", "Centre horizontally on the macro bar", "centre-bar"), "fa-align-center");
+        centre.setAttribute("aria-pressed", String(centred()));
+        toolbar.append(centre);
     }
     const settings = button("", "Combat Bar settings", "settings");
     const gear = document.createElement("i");
@@ -945,7 +966,10 @@ export function registerCombatBar() {
     game.settings.register(MODULE, "combatBarDock", {
         name: "Icon Bar position", hint: "Choose where the icon bar appears.",
         scope: "client", config: true, type: String, default: "bottom", choices: { "bottom": "Bottom", "top": "Top" },
-        onChange: () => { layoutChanged(); Hooks.callAll("pneumaCombatBarDockChanged"); },
+        // v2.0.2: choosing a dock also docks a bar that was placed freely
+        onChange: () => { layoutChanged(); Hooks.callAll("pneumaCombatBarDockChanged");
+            if (freePosition())
+                void game.settings.set(MODULE, "combatBarFreePosition", { centre: centred() }).catch(report); },
     });
     game.settings.register(MODULE, "combatBarResizeMacros", {
         name: "Resize Macro Bar to match Combat Bar", hint: "Bottom-Docked only: match native macro slots to the combat portraits. Disable to retain native macro sizing.",
@@ -1031,6 +1055,7 @@ export function registerCombatBar() {
     Hooks.on("canvasTearDown", () => { cancelAnimationFrame(frame); frame = 0; remove(); });
     Hooks.on("renderHotbar", refresh);
     window.addEventListener("resize", position);
+    Hooks.once("ready", () => setInterval(followMacroBar, 250));
     window.addEventListener("pointerup", cancelHold);
     window.addEventListener("pointercancel", cancelHold);
     window.addEventListener("blur", cancelHold);

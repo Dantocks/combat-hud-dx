@@ -267,3 +267,7 @@ body[data-dx-bar-design="custom"] #dx-combat-bar .dx-bar-flyout { border-color: 
 #dx-combat-bar .dx-bar-controls .combatant-control.active { color: var(--color-border-highlight, #ff6400); outline: 0; box-shadow: none; }
 #dx-combat-bar .dx-bar-row button { gap: 0; transition: none; }
 #dx-combat-bar button.dx-bar-token { transition: none; }
+
+/* v2.0.2: "Centre horizontally on the macro bar" – lit while the bar / the Biomonitor is centred */
+#dx-combat-bar [data-action="centre-bar"][aria-pressed="true"] { color: var(--dx-bar-active, #ff6400); }
+#dx-bio-frame .dx-bio-tools button[aria-pressed="true"] { color: #fff; border-color: #64f1df; }

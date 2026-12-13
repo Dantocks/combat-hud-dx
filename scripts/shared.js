@@ -15,3 +15,12 @@ export function allActors() {
                 actors.set(token.actor.uuid, token.actor);
     return [...actors.values()];
 }
+/** v2.0.2: the middle (screen x) of Foundry's macro slots – no macro bar on screen: the middle of the window */
+export function macroBarCentre() {
+    for (const id of ["action-bar", "hotbar"]) {
+        const element = document.getElementById(id), bounds = element?.getBoundingClientRect();
+        if (bounds && bounds.width > 0 && bounds.height > 0 && getComputedStyle(element).visibility !== "hidden")
+            return bounds.left + bounds.width / 2;
+    }
+    return window.innerWidth / 2;
+}

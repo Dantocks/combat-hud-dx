@@ -45,7 +45,7 @@
 - `scripts/hud-compat.js`: entfernt Duplikate in `.pneuma-combat-column` des Token HUD.
 - `scripts/scene-nav.js`: Ordnerfilter, Schloss und Drag für die Szenen-Navigation (GM).
 - `scripts/token-ruler.js`: Option „Movement colours on the token ruler“ (`tokenRulerColors`). Leitet in `setup` von `CONFIG.Token.rulerClass` ab. Grün bis Walk, Orange bis Run (2 × Walk), danach Rot. Nur Farben, blockiert nie.
-- `scripts/shared.js` (escapeHTML, `primaryGM`), `scripts/socket-health.js` (prüft den Socket der Combat Tools), `scripts/update-path.js` (prüft, ob ein Update einen Pfad berührt).
+- `scripts/shared.js` (escapeHTML, `primaryGM`, `macroBarCentre`), `scripts/socket-health.js` (prüft den Socket der Combat Tools), `scripts/update-path.js` (prüft, ob ein Update einen Pfad berührt).
   - `combat-bar.js` hat eine eigene, zweite Kopie von `primaryGM`.
 - `styles/combat-hud-dx.css`.
 - `README.md`: Englisch.
@@ -59,6 +59,7 @@
 - **End Turn** geht über den Socket-Kanal der Combat Tools (`module.pneuma-combattools`). Das Manifest von dX hat deshalb keinen eigenen Socket.
 - **Geteiltes Layout:** Das Layout der Bar teilt der GM für alle (`combatBarShareLayout`, `combatBarSharedLayout`). Die Portrait-Größe ist pro Client und nicht Teil des geteilten Layouts, damit Spieler selbst skalieren können.
 - **Bedienung der Bar:** Kein Drag-Button, die Bar bewegt sich von jeder freien Stelle aus. Statt „Back to the centre“ gibt es „Save position & size“ und „Back to the saved position & size“.
+- **Zentrieren (v2.0.2):** Button an Bar und Biomonitor, Mitte der Makro-Slots (`macroBarCentre` in `shared.js`). Gespeichert als `centre: true` in `combatBarFreePosition` bzw. `biomonitorLayout`, Verschieben hebt es auf. Eine angedockte Bar bleibt dabei angedockt. „Icon Bar position“ neu wählen dockt eine freie Bar wieder an.
 - **Biomonitor ohne Token:** wird mit `visibility` versteckt, nicht mit `display: none`. Sonst platzieren die Combat Tools ihn verzögert oder falsch. Zusätzlich wird ein Resize-Event ausgelöst.
 - **Biomonitor-Layout:** Die Inline-Positionen der Combat Tools werden per Body-Klasse `dx-bio-custom` und CSS-Variablen (`--dx-bio-x/y/scale/w`, `--dx-att-y`) überschrieben. Der Biomonitor bleibt immer ganz auf dem Bildschirm. Ist unten kein Platz, rücken Name und Meldungen über ihn.
 - **Tönungsfarben:** String-Settings mit eigenem `<input type=color>`. Foundrys ColorField war unzuverlässig: Schwarz sprang auf den Standard zurück.

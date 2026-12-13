@@ -1,10 +1,12 @@
-// Combat HUD dX v2.0.1
+// Combat HUD dX v2.0.2
 // An unofficial add-on for Pneuma's Combat Tools: a reworked combat bar, running next to the original
 // Pneuma's Combat Tools (required). Combat Tools keeps the movement rules, End Turn handling, the Players list and
 // its Biomonitor; this module adds the combat bar and a Readouts line at the Biomonitor (Armor, Luck).
 // Based on Pneuma's Combat Tools by GMPneuma – unofficial content under the R. Talsorian Games Homebrew Content Policy.
 //
 // Changelog
+//  v2.0.2: combat bar and Biomonitor: button "Centre horizontally on the macro bar" (stays centred until it is dragged);
+//          choosing "Icon Bar position" docks a freely placed combat bar again.
 //  v2.0.1: setting "Combat bar position" is now called "Icon Bar position".
 //  v2.0.0: for Foundry V13 and Pneuma's Combat Tools 2.0 (Foundry V12: v1.0.39); new option "Movement colours on the token
 //          ruler" – walk green, run orange, beyond red; scene navigation by folder and lock in V13's new scene list.

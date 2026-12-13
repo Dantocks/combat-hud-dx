@@ -1,9 +1,10 @@
-// Combat HUD dX – Biomonitor layout (v1.0.28)
+// Combat HUD dX – Biomonitor layout (v2.0.2)
 // Combat Tools' Biomonitor, moved and scaled per user:
 //  · drag it at any free spot (buttons / entries stay clickable – dragging starts after a few pixels)
 //  · drag a corner: 50 % – 120 %, everything scales (Biomonitor, name / messages below, Readouts)
 //  · double-click a corner: back to Combat Tools' own corner and 100 %
 //  · saved per client; the big fly-in animations of new messages are not scaled
+//  · v2.0.2: button "Centre horizontally on the macro bar" – stays centred until it is dragged
 //  · v1.0.28: no room below (Biomonitor at the bottom of the screen): name and messages go above it
 //  · v1.0.24: never off the screen – the whole Biomonitor stays inside the window (while dragging, resizing and
 //    when the window gets smaller); what is saved is the position inside
@@ -11,15 +12,16 @@
 //  · v1.0.21: corners and buttons only while the mouse is over the Biomonitor
 //  · v1.0.20: like the combat bar – "Save position & size" and "Back to the saved position & size" (top left)
 // Combat Tools places the Biomonitor with inline left / top – a custom layout overrides that with CSS variables.
+import { macroBarCentre } from "./shared.js";
 const MODULE = "pneuma-combat-hud-dx";
 const MIN = 0.5, MAX = 1.2, THRESHOLD = 4;
 const hud = () => document.getElementById("pneuma-eye-hud");
 let frame, timer, busy = false;
-/** the saved layout of this user ({x, y, scale}) – null: Combat Tools' own corner, 100 % */
+const valid = (v) => v && Number.isFinite(v.x) && Number.isFinite(v.y) ? { x: v.x, y: v.y, scale: clamp(Number(v.scale) || 1), centre: !!v.centre } : null;
+/** the saved layout of this user ({x, y, scale, centre}) – null: Combat Tools' own corner, 100 % */
 export function bioLayout() {
     try {
-        const v = game.settings.get(MODULE, "biomonitorLayout");
-        return v && Number.isFinite(v.x) && Number.isFinite(v.y) ? { x: v.x, y: v.y, scale: clamp(Number(v.scale) || 1) } : null;
+        return valid(game.settings.get(MODULE, "biomonitorLayout"));
     }
     catch {
         return null;
@@ -91,6 +93,10 @@ function sync() {
         frame?.remove();
         return;
     }
+    // centred: follow the macro bar (window, sidebar, scale …)
+    const layout = current();
+    if (layout?.centre && fit(layout).x + "px" !== document.body.style.getPropertyValue("--dx-bio-x"))
+        return void apply();
     if (!frame) {
         frame = document.createElement("div");
         frame.id = "dx-bio-frame";
@@ -115,7 +121,7 @@ function sync() {
             b.addEventListener("click", (event) => { event.preventDefault(); event.stopPropagation(); void run(); });
             return b;
         };
-        tools.append(button("save", "fa-floppy-disk", saveSlot), button("load", "fa-arrow-rotate-left", loadSlot));
+        tools.append(button("save", "fa-floppy-disk", saveSlot), button("load", "fa-arrow-rotate-left", loadSlot), button("centre", "fa-align-center", centreOnMacros));
         frame.append(tools);
     }
     const slot = savedSlot();
@@ -123,6 +129,9 @@ function sync() {
     save.title = "Save position & size of the Biomonitor";
     load.title = slot ? `Back to the saved position & size (${Math.round(slot.scale * 100)} %)` : "No position & size saved yet";
     load.disabled = !slot;
+    const centre = frame.querySelector('[data-action="centre"]');
+    centre.title = "Centre horizontally on the macro bar";
+    centre.setAttribute("aria-pressed", String(!!layout?.centre));
     if (!frame.isConnected)
         document.body.append(frame);
     const r = h.getBoundingClientRect();
@@ -158,8 +167,7 @@ function placeTools(h, r) {
 /** the slot of the save button ({x, y, scale}) */
 function savedSlot() {
     try {
-        const v = game.settings.get(MODULE, "biomonitorSavedLayout");
-        return v && Number.isFinite(v.x) && Number.isFinite(v.y) ? { x: v.x, y: v.y, scale: clamp(Number(v.scale) || 1) } : null;
+        return valid(game.settings.get(MODULE, "biomonitorSavedLayout"));
     }
     catch {
         return null;
@@ -170,7 +178,7 @@ async function saveSlot() {
     if (!h)
         return;
     const r = h.getBoundingClientRect();
-    const value = clean({ x: r.left, y: r.top, scale: bioScale() });
+    const value = clean({ x: r.left, y: r.top, scale: bioScale(), centre: !!bioLayout()?.centre });
     await game.settings.set(MODULE, "biomonitorSavedLayout", value);
     ui.notifications.info(`Biomonitor position & size saved (${Math.round(value.scale * 100)} %).`);
 }
@@ -179,6 +187,11 @@ async function loadSlot() {
     if (!slot)
         return void ui.notifications.warn("No Biomonitor position & size saved yet.");
     await save(slot);
+}
+async function centreOnMacros() {
+    const r = hud()?.getBoundingClientRect();
+    if (r)
+        await save(clean({ x: r.left, y: r.top, scale: bioScale(), centre: true }));
 }
 async function reset() {
     live = null;
@@ -229,7 +242,7 @@ function startResize(event, corner) {
     event.preventDefault();
     event.stopPropagation();
     busy = true;
-    const r = h.getBoundingClientRect(), base = bioLayout()?.scale ?? 1;
+    const r = h.getBoundingClientRect(), base = bioLayout()?.scale ?? 1, centre = !!bioLayout()?.centre;
     const w0 = r.width / base, h0 = r.height / base; // unscaled size
     const sx = event.clientX;
     const right = r.right, bottom = r.bottom;
@@ -240,7 +253,7 @@ function startResize(event, corner) {
         const scale = clamp((r.width + dx) / w0);
         const x = west ? right - w0 * scale : r.left;
         const y = north ? bottom - h0 * scale : r.top;
-        live = { x, y, scale };
+        live = { x, y, scale, centre };
         apply();
     };
     const up = () => {
@@ -258,10 +271,11 @@ function startResize(event, corner) {
 function fit(l) {
     const h = hud(), s = clamp(Number(l.scale) || 1);
     const w = (h?.offsetWidth ?? 600) * s, ht = (h?.offsetHeight ?? 150) * s;
+    const x = l.centre ? macroBarCentre() - w / 2 : l.x;
     return {
-        x: Math.round(Math.min(Math.max(0, l.x), Math.max(0, window.innerWidth - w))),
+        x: Math.round(Math.min(Math.max(0, x), Math.max(0, window.innerWidth - w))),
         y: Math.round(Math.min(Math.max(0, l.y), Math.max(0, window.innerHeight - ht))),
-        scale: s,
+        scale: s, centre: !!l.centre,
     };
 }
-const clean = (l) => { const f = fit(l); return { x: f.x, y: f.y, scale: Math.round(f.scale * 100) / 100 }; };
+const clean = (l) => { const f = fit(l); return { x: f.x, y: f.y, scale: Math.round(f.scale * 100) / 100, centre: f.centre }; };
