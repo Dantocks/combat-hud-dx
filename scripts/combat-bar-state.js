@@ -39,15 +39,27 @@ export function validMode(value) {
 }
 /** Follow the scene's active encounter, not whichever encounter a GM previews in the sidebar. */
 export function barCombat(sceneId = canvas.scene?.id) {
-    return displayedEncounter(sceneId);
+    return displayedEncounter(sceneId) ?? unlinkedBarCombat(sceneId, true);
+}
+const onScene = (combat, sceneId) => combat.scene?.id === sceneId || !combat.scene && combat.combatants.some(p => p.token?.parent?.id === sceneId);
+/** v2.3.0: the active encounter that belongs to no scene – shown on every scene without an active encounter of its own.
+ *  Foundry's server unlinks an encounter as soon as a combatant of another scene joins it, so fights with NET tokens never
+ *  have a scene. Display only: the movement rules and the token ruler keep the strict lookup in encounter.js. */
+function unlinkedBarCombat(sceneId, started) {
+    if (!sceneId)
+        return;
+    const active = Array.from(game.combats?.values() ?? []).filter(c => c.active && c.combatants.size > 0);
+    if (active.some(c => onScene(c, sceneId)))
+        return;
+    const unlinked = active.filter(c => !c.scene);
+    return unlinked.length === 1 && unlinked[0].started === started ? unlinked[0] : undefined;
 }
 /** GM-Edit: an encounter that has combatants (e.g. via "Toggle Combat State") but has not been started yet. */
 export function pendingBarCombat(sceneId = canvas.scene?.id) {
     if (!sceneId)
         return;
-    const matches = Array.from(game.combats?.values() ?? []).filter(c => !c.started && c.combatants.size > 0
-        && (c.scene?.id === sceneId || !c.scene && c.combatants.some(p => p.token?.parent?.id === sceneId)));
-    return matches.find(c => c.active) ?? matches[0];
+    const matches = Array.from(game.combats?.values() ?? []).filter(c => !c.started && c.combatants.size > 0 && onScene(c, sceneId));
+    return matches.find(c => c.active) ?? unlinkedBarCombat(sceneId, false) ?? matches[0];
 }
 /** GM-Edit: what the bar shows – the running encounter, otherwise a prepared one. */
 export function displayedBarCombat(sceneId = canvas.scene?.id) {

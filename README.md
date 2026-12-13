@@ -1,4 +1,4 @@
-# Combat HUD dX v2.2.0
+# Combat HUD dX v2.3.0
 
 An **unofficial add-on** for **[Pneuma's Combat Tools](https://github.com/GMPneuma/PneumaCombatTools)** (required): a combat bar and a Readouts line at the Biomonitor of Combat Tools.
 
@@ -12,7 +12,7 @@ An **unofficial add-on** for **[Pneuma's Combat Tools](https://github.com/GMPneu
 
 ## How the combat bar works
 
-The combat bar stays **inactive until you toggle tokens into combat** on the map (Token HUD → Toggle Combat State). As soon as there are combatants, the bar appears with their portraits; **Begin Combat** starts the encounter, **End Combat** ends it.
+The combat bar stays **inactive until you toggle tokens into combat** on the map (Token HUD → Toggle Combat State). As soon as there are combatants, the bar appears with their portraits; **Begin Combat** starts the encounter, **End Combat** ends it. Tokens on other scenes count too: an active encounter that belongs to no scene (e.g. only tokens of a NET scene) is shown on every scene without an active encounter of its own.
 
 ## Features
 
@@ -32,7 +32,8 @@ The combat bar stays **inactive until you toggle tokens into combat** on the map
 - Takes over your combat bar settings from Combat Tools on the first start and switches Combat Tools' own combat bar off on every client (world setting, can be turned off)
 - **Close windows for the players** (GM): the counterpart to Foundry's "Show Players" – **Close for players** in the header menu (⋮) of an image or journal window closes just this one for every connected player, **Close all for players** in the Journal sidebar closes all their images and journals. Character sheets, dialogs and journal pages being edited stay open. Players need this version loaded
 - **Weather Effect** (GM, Token HUD): put one of the Night City Weather items on **all selected tokens**, switch to another or remove it again. Uses the items in your world folder "Weather Effects", else the compendium of the Cyberpunk RED DLC module (optional; without it the button is not shown)
-- **Window buttons** (per user, "Configure window buttons" in the module settings): choose for every function of a window (Configure Sheet, Show Players, Close for players, Copy UUID, PopOut …) whether it is a button in the **title bar** or an entry in the **⋮ menu**. Applies to all windows of the new V13 kind; Close always stays in the title bar
+- **Chat popups** (set by the GM for everyone): set how long new chat messages stay on screen while the chat sidebar is closed (2–60 seconds, Foundry: 5) and how many are shown at once (1–4 or no limit), or keep them until you dismiss them
+- **Window buttons** (per user, "Configure window buttons" in the module settings): choose for every function of a window (Configure Sheet, Show Players, Close for players, Copy UUID, PopOut …) whether it is a button in the **title bar** or an entry in the **⋮ menu**. Applies to all windows of the new V13 kind; Close always stays in the title bar. Functions of other modules can be removed from the list again (bin)
 - **Scene navigation by folder** (GM, option): a small folder button next to Foundry's scene list, to the right of its toggle – "All scenes" (Show in Navigation) and / or one or more folders of the Scenes tab (ticked in a list that stays open); the navigation then shows only their scenes (sub-folders too); active and viewed scenes stay in Foundry's upper list
 - **Scene card lock** (GM): a lock next to the folder button – open, drag the cards of the lower scene list up and down to any place (also scenes from the folders that are not in the navigation); closed, nothing moves
 - NET Architecture (≥ v1.5.6): "Toggle Combat State" in the NET window opens this combat bar

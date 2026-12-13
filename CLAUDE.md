@@ -46,8 +46,9 @@
 - `scripts/scene-nav.js`: Ordnerfilter, Schloss und Drag für die Szenen-Navigation (GM).
 - `scripts/token-ruler.js`: Option „Movement colours on the token ruler“ (`tokenRulerColors`). Leitet in `setup` von `CONFIG.Token.rulerClass` ab. Grün bis Walk, Orange bis Run (2 × Walk), danach Rot. Nur Farben, blockiert nie.
 - `scripts/close-for-players.js`: „Close for players“ (GM) im Fenstermenü von Bildern und Journalen, „Close all for players“ in der Journal-Seitenleiste. Läuft über Foundrys User Queries (`CONFIG.queries`, Recht `QUERY_USER`), deshalb weiter kein eigener Socket. Charakterbögen, Dialoge und Seiten in Bearbeitung bleiben offen.
-- `scripts/window-buttons.js` und `templates/window-buttons.hbs`: „Configure window buttons“, je Funktion Titelleiste, ⋮-Menü oder Default. Die Originale bleiben im DOM und werden nur versteckt (`dx-wb-off`), ein Stellvertreter (`dx-wb`) klickt sie an. Nur ApplicationV2-Fenster. Die Visual Tools holen bei Actor-Sheets selbst alle Menüpunkte in die Leiste (`.pvt-actor-header-action`), das gilt als Default.
+- `scripts/window-buttons.js` und `templates/window-buttons.hbs`: „Configure window buttons“, je Funktion Titelleiste, ⋮-Menü oder Default. Die Originale bleiben im DOM und werden nur versteckt (`dx-wb-off`), ein Stellvertreter (`dx-wb`) klickt sie an. Nur ApplicationV2-Fenster. Die Visual Tools holen bei Actor-Sheets selbst alle Menüpunkte in die Leiste (`.pvt-actor-header-action`), das gilt als Default. Gefundene Funktionen anderer Module lassen sich per Papierkorb aus der Liste nehmen. Gleiche Funktionen mit verschiedenen Aktionsnamen stehen in `SAME` (NC Atlas Map und NET-Modul nutzen seit 13.12.2026 `dxCloseForPlayers` wie dX, vorher `closePlayers`).
 - `scripts/weather.js`: „Weather Effect“ im Token HUD (GM), setzt ein Wetter-Item auf alle ausgewählten Tokens, immer nur eins. Quelle: Weltordner „Weather Effects“, sonst importierte Items, sonst Kompendium `cyberpunk-red-dlc.dlc_weather-effects`. Das System führt Wetter als `criticalInjury`, echte Verletzungen bleiben unberührt. Die Liste nutzt absichtlich nicht Foundrys `togglePalette`, das beim Neuzeichnen ohne unseren Knopf abstürzen würde.
+- `scripts/chat-cards.js`: Anzeigedauer und Anzahl (1–4) der Chat-Karten bei eingefahrener Leiste. Setzt `NOTIFY_DURATION` an der Klasse von `ui.chat`, erst ab `ready`, weil Foundry beim Erzeugen einen Timer mit dem Originalwert anlegt. Mit Standardwerten bleibt alles wie bei Foundry.
 - `scripts/shared.js` (escapeHTML, `primaryGM`, `macroBarCentre`), `scripts/socket-health.js` (prüft den Socket der Combat Tools), `scripts/update-path.js` (prüft, ob ein Update einen Pfad berührt).
   - `combat-bar.js` hat eine eigene, zweite Kopie von `primaryGM`.
 - `styles/combat-hud-dx.css`.
@@ -59,6 +60,10 @@
 - **Herkunft:** Die Combat-Bar stammt aus meiner GM-Edit-Fassung von Pneuma's Combat Tools und wurde als eigenes Add-on herausgelöst. Es läuft neben den originalen Combat Tools.
   - Die Combat Tools behalten Bewegungsregeln, End Turn, die Players-Liste und den Biomonitor.
   - Ihre eigene Bar wird pro Client ausgeblendet (`hidePCTBar`).
+- **Encounter ohne Szene (v2.3.0):** Foundrys V13-Server entfernt die Szene eines Encounters, sobald ein Combatant einer anderen Szene dazukommt. Kämpfe mit NET-Tokens haben deshalb nie eine Szene. Die Bar zeigt den aktiven Encounter ohne Szene auf jeder Szene ohne eigenen aktiven Encounter (`unlinkedBarCombat` in `combat-bar-state.js`), für GM und Spieler. `sceneEncounter()` in `encounter.js` bleibt bewusst streng, daran hängen Bewegungssperre und Lineal.
+  - Aktiv ist in der ganzen Welt immer nur ein Encounter, der Server schaltet die anderen ab.
+  - Offen: Bei „Combat Move“ und reinem NET-Kampf sperren die Combat Tools die Tokens der Spieler auf der Karte.
+  - Testwelten müssen das Entfernen der Szene nachbilden, sonst fällt der Fehler nicht auf.
 - **End Turn** geht über den Socket-Kanal der Combat Tools (`module.pneuma-combattools`). Das Manifest von dX hat deshalb keinen eigenen Socket.
 - **Geteiltes Layout:** Das Layout der Bar teilt der GM für alle (`combatBarShareLayout`, `combatBarSharedLayout`). Die Portrait-Größe ist pro Client und nicht Teil des geteilten Layouts, damit Spieler selbst skalieren können.
 - **Bedienung der Bar:** Kein Drag-Button, die Bar bewegt sich von jeder freien Stelle aus. Statt „Back to the centre“ gibt es „Save position & size“ und „Back to the saved position & size“.
@@ -98,6 +103,7 @@
     - `readouts`: Readouts an oder aus.
     - je Zeile (`Armor`, `Luck`) `readout<Key>` (zeigen ja/nein) und `readout<Key>Style` (Balken, Zahl oder beides).
   - Szenen-Navigation: `sceneNavByFolder`.
+  - Chat-Karten: `chatCardSeconds`, `chatCardsCount`, `chatCardsKeep` (bewusst global, der GM stellt sie für alle ein).
 - **Settings der Combat Tools, die dX liest oder schreibt:** `combatBar`, `combatBarMovement`, `playersMode`, `eyeHUD`, `eyeHUDAnimateMessages`, `forcePlayerHUDAnimations` (alle unter `pneuma-combattools`).
 - **Flags:**
   - Scene-Flag `navPlaced` (`flags.pneuma-combat-hud-dx`).

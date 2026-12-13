@@ -20,7 +20,8 @@ const USUAL = {
     copyUuid: ["SHEETS.CopyUuid", "fa-solid fa-passport", "bar"],
 };
 const GM_ONLY = ["showPlayers", "dxCloseForPlayers"];
-const SAME = { shareImage: "showPlayers" }; // "Show Players" of images and of journals
+/** other names of the same function: "Show Players" of images and of journals; "Close for Players" of older map and NET windows */
+const SAME = { shareImage: "showPlayers", closePlayers: "dxCloseForPlayers" };
 const read = (key) => {
     try {
         return game.settings.get(MODULE, key) ?? {};
@@ -43,16 +44,30 @@ function keyOf(element) {
 }
 // ---------- functions found in opened windows ----------
 let found, saveTimer;
-function remember(key, element, place) {
-    if (Object.hasOwn(USUAL, key) || key === "label:")
-        return;
-    found ??= { ...read(FOUND) };
-    if (found[key])
-        return;
-    found[key] = { label: labelOf(element) || key, icon: iconOf(element), place };
+const foundNow = () => found ??= Object.fromEntries(Object.entries(read(FOUND)).filter(([key]) => !Object.hasOwn(SAME, key)));
+function saveFound() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => void game.settings.set(MODULE, FOUND, found).then(() => { if (editor?.rendered)
         void editor.render(); }), 500);
+}
+/** takes a function off the list, with the choice made for it – it comes back with the next window that has it */
+async function forget(key) {
+    delete foundNow()[key];
+    clearTimeout(saveTimer);
+    await game.settings.set(MODULE, FOUND, found);
+    const choices = { ...read(CHOICES) };
+    if (key in choices) {
+        delete choices[key];
+        await game.settings.set(MODULE, CHOICES, choices);
+    }
+}
+function remember(key, element, place) {
+    if (Object.hasOwn(USUAL, key) || key === "label:")
+        return;
+    if (foundNow()[key])
+        return;
+    found[key] = { label: labelOf(element) || key, icon: iconOf(element), place };
+    saveFound();
 }
 // ---------- arranging one window ----------
 const observers = new WeakMap();
@@ -161,8 +176,8 @@ class WindowButtonSettings extends HandlebarsApplicationMixin(ApplicationV2) {
         const choices = read(CHOICES);
         const rows = Object.entries(USUAL).filter(([key]) => game.user.isGM || !GM_ONLY.includes(key))
             .map(([key, [label, icon, place]]) => ({ key, label: game.i18n.localize(label), icon, place }));
-        for (const [key, entry] of Object.entries(found ?? read(FOUND)))
-            rows.push({ key, ...entry });
+        for (const [key, entry] of Object.entries(foundNow()))
+            rows.push({ key, ...entry, removable: true });
         return { visualTools: !!game.modules.get("pneuma-visualtools")?.active, rows: rows.map(row => ({ ...row, options: [
                     { value: "", label: `Default (${row.place === "bar" ? "title bar" : "⋮ menu"})` },
                     { value: "bar", label: "Title bar" },
@@ -178,6 +193,9 @@ class WindowButtonSettings extends HandlebarsApplicationMixin(ApplicationV2) {
             else
                 delete choices[select.dataset.key];
             void game.settings.set(MODULE, CHOICES, choices).catch(error => ui.notifications.error(String(error)));
+        }));
+        root.querySelectorAll("[data-forget]").forEach(button => button.addEventListener("click", () => {
+            void forget(button.dataset.forget).then(() => this.render()).catch(error => ui.notifications.error(String(error)));
         }));
         root.querySelector("[data-reset]")?.addEventListener("click", () => {
             void game.settings.set(MODULE, CHOICES, {}).then(() => this.render()).catch(error => ui.notifications.error(String(error)));

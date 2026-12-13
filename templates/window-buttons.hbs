@@ -4,6 +4,7 @@
     {{#each rows as |row|}}
     <div class="form-group">
       <label><i class="fa-fw {{row.icon}}" inert></i> {{row.label}}</label>
+      {{#if row.removable}}<button type="button" class="dx-wb-forget" data-forget="{{row.key}}" data-tooltip="Remove from this list – comes back when you open a window that has it" aria-label="Remove {{row.label}} from this list"><i class="fas fa-trash" inert></i></button>{{/if}}
       <div class="form-fields">
         <select data-key="{{row.key}}" aria-label="{{row.label}}">
           {{#each row.options as |option|}}

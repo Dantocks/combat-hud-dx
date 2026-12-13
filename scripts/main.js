@@ -1,10 +1,14 @@
-// Combat HUD dX v2.2.0
+// Combat HUD dX v2.3.0
 // An unofficial add-on for Pneuma's Combat Tools: a reworked combat bar, running next to the original
 // Pneuma's Combat Tools (required). Combat Tools keeps the movement rules, End Turn handling, the Players list and
 // its Biomonitor; this module adds the combat bar and a Readouts line at the Biomonitor (Armor, Luck).
 // Based on Pneuma's Combat Tools by GMPneuma – unofficial content under the R. Talsorian Games Homebrew Content Policy.
 //
 // Changelog
+//  v2.3.0: chat popups while the chat sidebar is closed (GM, for everyone): how long they stay, how many (1–4), or until dismissed.
+//          Window buttons: functions of other modules can be removed from the list (bin); the second "Close for Players"
+//          of older map and NET windows is gone – the one entry covers them too.
+//          Fix: the combat bar also shows an active encounter whose tokens are all on other scenes (e.g. only NET tokens).
 //  v2.2.0: "Configure window buttons" (module settings, per user): every function of a window header as a button in the
 //          title bar or as an entry in the ⋮ menu. "Weather Effect" in the Token HUD (GM): the Night City Weather items
 //          of the Cyberpunk RED DLC on all selected tokens, one weather at a time.
@@ -82,6 +86,7 @@ import { registerTokenRuler } from "./token-ruler.js";
 import { registerCloseForPlayers } from "./close-for-players.js";
 import { registerWindowButtons } from "./window-buttons.js";
 import { registerWeather } from "./weather.js";
+import { registerChatCards } from "./chat-cards.js";
 const MODULE = "pneuma-combat-hud-dx";
 const PCT = "pneuma-combattools";
 const pctActive = () => !!game.modules?.get(PCT)?.active;
@@ -119,6 +124,7 @@ Hooks.once("init", () => {
     registerCloseForPlayers();
     registerWindowButtons();
     registerWeather();
+    registerChatCards();
     // Combat Tools' Biomonitor only while a token is selected (otherwise it shows the assigned character all the time)
     game.settings.register(MODULE, "biomonitorNeedsToken", {
         name: "Biomonitor only with a selected token", hint: "Hide the Biomonitor of Pneuma's Combat Tools (and the Readouts below it) while no token is selected on the map. Select a token and it is there again.",
