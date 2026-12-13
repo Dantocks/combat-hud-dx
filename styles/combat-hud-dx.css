@@ -273,3 +273,18 @@ body[data-dx-bar-design="custom"] #dx-combat-bar .dx-bar-flyout { border-color: 
 /* v2.0.2: "Centre horizontally on the macro bar" – lit while the bar / the Biomonitor is centred */
 #dx-combat-bar [data-action="centre-bar"][aria-pressed="true"] { color: var(--dx-bar-active, #ff6400); }
 #dx-bio-frame .dx-bio-tools button[aria-pressed="true"] { color: #fff; border-color: #64f1df; }
+
+/* v2.2.0: window buttons – the original of a moved button is only hidden */
+.dx-wb-off { display: none !important; }
+#dx-window-buttons .dx-wb-list { max-height: 60vh; overflow-y: auto; padding-right: 4px; }
+#dx-window-buttons .dx-wb-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+#dx-window-buttons .form-group > label { flex: 1; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#dx-window-buttons .form-group > .form-fields { flex: 0 0 180px; }
+
+/* v2.2.0: Token HUD – Weather Effect */
+#token-hud .dx-weather-list { z-index: 5; display: flex; flex-direction: column; gap: 2px; padding: 4px; width: max-content; }
+#token-hud .dx-weather-list button { display: flex; justify-content: flex-start; align-items: center; gap: 8px; width: 100%; height: 26px; min-height: 0; margin: 0; padding: 0 8px 0 4px; border: 1px solid transparent; border-radius: 3px; background: none; box-shadow: none; color: var(--control-icon-color, #ddd); font-size: 13px; line-height: 1; white-space: nowrap; }
+#token-hud .dx-weather-list button:hover { border-color: var(--control-border-color, #888); color: #fff; }
+#token-hud .dx-weather-list button.on { border-color: #ff6400; background: rgba(255,100,0,.25); color: #fff; }
+#token-hud .dx-weather-list button.some { border-color: #ff6400; border-style: dashed; }
+#token-hud .dx-weather-list :is(img, i) { flex: 0 0 20px; width: 20px; height: 20px; border: 0; line-height: 20px; text-align: center; }

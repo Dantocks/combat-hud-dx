@@ -46,6 +46,8 @@
 - `scripts/scene-nav.js`: Ordnerfilter, Schloss und Drag für die Szenen-Navigation (GM).
 - `scripts/token-ruler.js`: Option „Movement colours on the token ruler“ (`tokenRulerColors`). Leitet in `setup` von `CONFIG.Token.rulerClass` ab. Grün bis Walk, Orange bis Run (2 × Walk), danach Rot. Nur Farben, blockiert nie.
 - `scripts/close-for-players.js`: „Close for players“ (GM) im Fenstermenü von Bildern und Journalen, „Close all for players“ in der Journal-Seitenleiste. Läuft über Foundrys User Queries (`CONFIG.queries`, Recht `QUERY_USER`), deshalb weiter kein eigener Socket. Charakterbögen, Dialoge und Seiten in Bearbeitung bleiben offen.
+- `scripts/window-buttons.js` und `templates/window-buttons.hbs`: „Configure window buttons“, je Funktion Titelleiste, ⋮-Menü oder Default. Die Originale bleiben im DOM und werden nur versteckt (`dx-wb-off`), ein Stellvertreter (`dx-wb`) klickt sie an. Nur ApplicationV2-Fenster. Die Visual Tools holen bei Actor-Sheets selbst alle Menüpunkte in die Leiste (`.pvt-actor-header-action`), das gilt als Default.
+- `scripts/weather.js`: „Weather Effect“ im Token HUD (GM), setzt ein Wetter-Item auf alle ausgewählten Tokens, immer nur eins. Quelle: Weltordner „Weather Effects“, sonst importierte Items, sonst Kompendium `cyberpunk-red-dlc.dlc_weather-effects`. Das System führt Wetter als `criticalInjury`, echte Verletzungen bleiben unberührt. Die Liste nutzt absichtlich nicht Foundrys `togglePalette`, das beim Neuzeichnen ohne unseren Knopf abstürzen würde.
 - `scripts/shared.js` (escapeHTML, `primaryGM`, `macroBarCentre`), `scripts/socket-health.js` (prüft den Socket der Combat Tools), `scripts/update-path.js` (prüft, ob ein Update einen Pfad berührt).
   - `combat-bar.js` hat eine eigene, zweite Kopie von `primaryGM`.
 - `styles/combat-hud-dx.css`.
@@ -86,7 +88,7 @@
   - Biomonitor: `biomonitorLayout`, `biomonitorSavedLayout`.
   - Szenen-Navigation: `sceneNavFolders` (JSON-Liste von Ordner-IDs), `sceneNavAll`, `sceneNavLocked`.
   - Sonstiges: `migrated`.
-- **User-Setting (V13-Scope `user`):** `tokenRulerColors`.
+- **User-Setting (V13-Scope `user`):** `tokenRulerColors`, `windowButtons` (Funktion → `bar` oder `menu`). Dazu als Client-Setting `windowButtonsFound` (Funktionen anderer Module, die in geöffneten Fenstern gefunden wurden).
   - Die Combat Tools 2.0 nutzen diesen Scope auch. Änderungen melden dort die Hooks `createSetting` und `updateSetting`, nicht `clientSettingChanged`.
 - **World-Settings:**
   - Allgemein: `hidePCTBar`, `noHUDAnimations`, `gmHUDAnimations`, `biomonitorNeedsToken`, `migratedWorld`.
@@ -99,6 +101,7 @@
 - **Settings der Combat Tools, die dX liest oder schreibt:** `combatBar`, `combatBarMovement`, `playersMode`, `eyeHUD`, `eyeHUDAnimateMessages`, `forcePlayerHUDAnimations` (alle unter `pneuma-combattools`).
 - **Flags:**
   - Scene-Flag `navPlaced` (`flags.pneuma-combat-hud-dx`).
+  - Item-Flag `weather` (UUID der Vorlage) an gesetzten Wetter-Items.
   - Gelesen werden Flags der Combat Tools an Combat und Combatants (`flags.pneuma-combattools.*`).
   - `update-path.js` prüft außerdem `flags.pneuma-scenetools.vehicleFootprint`. Das ist ein Flag eines weiteren Moduls („pneuma-scenetools“), das dX sonst nicht braucht.
 - **Eigener Hook:** `pneumaCombatBarDockChanged` (wird bei Änderung des geteilten Layouts ausgelöst).

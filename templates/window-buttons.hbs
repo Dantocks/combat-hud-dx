@@ -1,0 +1,21 @@
+<div>
+  <p class="hint">Applies to all windows, only for you. Functions of other modules appear here once you have opened a window that has them.{{#if visualTools}} By default, Pneuma's Visual Tools show the menu entries of actor sheets in the title bar.{{/if}}</p>
+  <div class="dx-wb-list standard-form">
+    {{#each rows as |row|}}
+    <div class="form-group">
+      <label><i class="fa-fw {{row.icon}}" inert></i> {{row.label}}</label>
+      <div class="form-fields">
+        <select data-key="{{row.key}}" aria-label="{{row.label}}">
+          {{#each row.options as |option|}}
+          <option value="{{option.value}}" {{#if option.selected}}selected{{/if}}>{{option.label}}</option>
+          {{/each}}
+        </select>
+      </div>
+    </div>
+    {{/each}}
+  </div>
+  <footer class="form-footer">
+    <button type="button" data-reset><i class="fas fa-arrow-rotate-left"></i> Reset all to default</button>
+    <button type="button" data-done><i class="fas fa-check"></i> Done</button>
+  </footer>
+</div>
