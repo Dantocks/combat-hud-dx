@@ -1,11 +1,14 @@
-# Combat HUD dX v1.0.39
+# Combat HUD dX v2.0.0
 
 An **unofficial add-on** for **[Pneuma's Combat Tools](https://github.com/GMPneuma/PneumaCombatTools)** (required): a combat bar and a Readouts line at the Biomonitor of Combat Tools.
 
 > Uses code from Pneuma's Combat Tools by GMPneuma. Not made or endorsed by GMPneuma – all credit for Combat Tools goes to him.
 > Created with Claude.ai.
 
-**Requires:** Foundry VTT v12 · Cyberpunk RED Core · **Pneuma's Combat Tools** (active)
+**Requires:** Foundry VTT v13 · Cyberpunk RED Core · **Pneuma's Combat Tools** 2.0 or newer (active)  
+**Optional:** Pneuma's Visual Tools 2.0 (the combat bar sits above its bottom dock)
+
+> **Foundry VTT v12:** use [v1.0.39](https://github.com/Dantocks/combat-hud-dx/releases/tag/v1.0.39), the last version for v12.
 
 ## How the combat bar works
 
@@ -17,6 +20,7 @@ The combat bar stays **inactive until you toggle tokens into combat** on the map
 - **Right-click a portrait** (GM): besides Foundry's own controls and "Enter initiative", **Remove combatant** takes it out of the combat (like switching "Toggle Combat State" off); **Toggle visibility** also hides / shows the token on the map (option in "Configure Combat Bar", on by default)
 - **Combat bar designs** (GM, in "Configure Combat Bar"): **Default**, **Biomonitor** (the look of Combat Tools' Biomonitor) or **Custom** – own colours for the background, the portrait frames, the active combatant and the end of round line, plus the width of the active frame and of the line
 - **Red damage tint** (option): portraits fill with colour from the bottom up as HP / REZ go down (colour for characters and for Black ICE / Demons in the settings: Red, Green, Blue, Purple, Turquoise, Orange, Pink or an own colour code) – the GM sees it for everybody, players for their own characters
+- **Movement colours on the token ruler** (option per user, on by default): dragging a token, Foundry's own ruler turns green (walk), orange (run) and red (beyond that), based on the character's MOVE; movement Combat Tools has already counted this turn is included. Only colours – it never blocks a movement. Shown to the GM and to players who may see the character
 - **Black ICE & Demons** show their **REZ** instead of HP in the portrait strip
 - **Readouts** in one line right below the Biomonitor of Combat Tools: **Armor** (Head · Body · Shield after ablation) and **Luck** – the GM sets for everyone what is shown and how (**bar, number, or both**)
 - **Biomonitor movable and scalable**: drag Combat Tools' Biomonitor at any free spot, resize it at its corners (50–120 %, everything scales), per user – **save position & size** and jump back to them with one click, double-click a corner to put it back
@@ -25,8 +29,8 @@ The combat bar stays **inactive until you toggle tokens into combat** on the map
 - Combat Tools' full-screen HUD animations (new effects like On Fire, HUD messages) follow the GM: switched off in the GM's own settings, they are off for every player (world setting, can be turned off)
 - Works together with Combat Tools: its movement rules, End Turn handling, Players list and Biomonitor keep working unchanged
 - Takes over your combat bar settings from Combat Tools on the first start and switches Combat Tools' own combat bar off on every client (world setting, can be turned off)
-- **Scene navigation by folder** (GM, option): a small folder button below the scene navigation's toggle – "All scenes" (Show in Navigation) and / or one or more folders of the Scenes tab (ticked in a list that stays open); the navigation then shows only their scenes (sub-folders too, the active scene always)
-- **Scene card lock** (GM): a lock below the folder button – open, drag the scene cards smoothly to any place (also scenes from the folders that are not in the navigation); closed, nothing moves
+- **Scene navigation by folder** (GM, option): a small folder button next to Foundry's scene list, below its toggle – "All scenes" (Show in Navigation) and / or one or more folders of the Scenes tab (ticked in a list that stays open); the navigation then shows only their scenes (sub-folders too); active and viewed scenes stay in Foundry's upper list
+- **Scene card lock** (GM): a lock below the folder button – open, drag the cards of the lower scene list up and down to any place (also scenes from the folders that are not in the navigation); closed, nothing moves
 - NET Architecture (≥ v1.5.6): "Toggle Combat State" in the NET window opens this combat bar
 
 ## Installation

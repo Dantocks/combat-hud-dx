@@ -23,7 +23,7 @@ export function registerReadouts() {
         game.settings.register(MODULE, `readout${row.key}Style`, { name: `Readouts: ${row.label} display`, hint: "Bar, number, or both.", scope: "world", config: true, type: String, choices: STYLES, default: "both", onChange: redraw });
     }
     for (const hook of ["ready", "canvasReady", "controlToken", "updateActor", "updateToken", "updateItem", "createItem", "deleteItem",
-        "createActiveEffect", "updateActiveEffect", "deleteActiveEffect", "updateSetting", "dxBiomonitorVisibility", "dxBiomonitorLayout"])
+        "createActiveEffect", "updateActiveEffect", "deleteActiveEffect", "createSetting", "updateSetting", "dxBiomonitorVisibility", "dxBiomonitorLayout"])
         Hooks.on(hook, redraw);
     Hooks.on("canvasTearDown", () => panel?.remove());
     // the dropdown closes on a click anywhere else

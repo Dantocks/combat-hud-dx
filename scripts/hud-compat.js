@@ -26,8 +26,7 @@ function clean(root) {
             node.remove();
 }
 export function registerHudCompat() {
-    Hooks.on("renderTokenHUD", (_hud, html) => {
-        const root = html?.[0] ?? html;
+    Hooks.on("renderTokenHUD", (_hud, root) => {
         if (!root?.querySelector)
             return;
         clean(root);

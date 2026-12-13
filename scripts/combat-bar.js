@@ -7,7 +7,6 @@ const MODULE = "pneuma-combat-hud-dx";
 const PCT = "pneuma-combattools"; // Pneuma's Combat Tools: movement rules, Players list, End Turn messages
 let root;
 let observer;
-let players = null;
 let frame = 0;
 let renderKey = "";
 let turnPending = false;
@@ -15,117 +14,35 @@ let modePending = false;
 let hold;
 let suppressClick = false;
 const report = (error) => ui.notifications.error(error instanceof Error ? error.message : String(error));
-// Retain native application nodes and listeners, restoring their original slots on exit.
-let bottomDock;
-let playersButton;
-const nativeSlots = new Map();
-let leftColumn;
-function restoreBottomDock() {
-    document.body.classList.remove("dx-dock-full-width");
-    document.body.style.removeProperty("--dx-dock-space");
-    for (const [element, slot] of nativeSlots) {
-        const current = element.isConnected ? element : document.getElementById(element.id);
-        if (current && slot.parentNode)
-            slot.replaceWith(current);
-        else
-            slot.remove();
-    }
-    nativeSlots.clear();
-    if (leftColumn) {
-        const { element, minWidth, priority } = leftColumn;
-        if (minWidth)
-            element.style.setProperty("min-width", minWidth, priority);
-        else
-            element.style.removeProperty("min-width");
-        leftColumn = undefined;
-    }
-    if (root && bottomDock?.contains(root))
-        document.body.append(root);
-    bottomDock?.remove();
-    bottomDock = undefined;
-    playersButton = undefined;
-}
-function syncBottomDock(enabled, size) {
-    if (!enabled) {
-        restoreBottomDock();
-        return;
-    }
-    if (!root)
-        return;
-    if (!bottomDock) {
-        // Players contributes to the native left column width. Preserve it before
-        // relocating the panel so scene navigation cannot slide over left-side HUDs.
-        const column = document.getElementById("ui-left");
-        if (column) {
-            leftColumn = { element: column, minWidth: column.style.getPropertyValue("min-width"), priority: column.style.getPropertyPriority("min-width") };
-            const width = getComputedStyle(column).width;
-            if (Number.parseFloat(width) > 0)
-                column.style.setProperty("min-width", width);
-        }
-        bottomDock = document.createElement("div");
-        bottomDock.id = "dx-bottom-dock";
-        bottomDock.className = "app";
-        playersButton = button("", "Players", "players");
-        playersButton.setAttribute("aria-controls", "players");
-        playersButton.setAttribute("aria-expanded", "false");
-        const icon = document.createElement("i");
-        icon.className = document.querySelector("#players h3 i")?.className ?? "fas fa-users";
-        playersButton.append(icon);
-        playersButton.addEventListener("click", () => {
-            const open = bottomDock.classList.toggle("players-open");
-            playersButton.setAttribute("aria-expanded", String(open));
-            if (open) {
-                // players-control derives native filtering and the heading from this saved mode.
-                void game.settings.set(PCT, "playersMode", "all")
-                    .then(() => { ui.players?.render(true); }).catch(report);
-            }
-        });
-        bottomDock.append(playersButton, root);
-        document.body.append(bottomDock);
-    }
-    bottomDock.style.setProperty("--portrait-size", `${size}px`);
-    bottomDock.classList.toggle("resize-macros", barSetting("combatBarResizeMacros"));
-    for (const [element, slot] of nativeSlots) {
-        if (!element.isConnected) {
-            nativeSlots.delete(element);
-            const replacement = document.getElementById(element.id);
-            if (replacement)
-                nativeSlots.set(replacement, slot);
-            else
-                slot.remove();
-        }
-    }
-    for (const id of ["players", "hotbar"]) {
-        const element = document.getElementById(id);
-        if (!element || element.parentElement === bottomDock)
-            continue;
-        if (!nativeSlots.has(element)) {
-            const slot = document.createComment(`pneuma-${id}-slot`);
-            element.before(slot);
-            nativeSlots.set(element, slot);
-        }
-        bottomDock.append(element);
-    }
-    playersButton.disabled = !document.getElementById("players");
-    observer?.observe(bottomDock);
-}
-function closeDockPlayers() {
-    bottomDock?.classList.remove("players-open");
-    playersButton?.setAttribute("aria-expanded", "false");
-}
 function cancelHold() {
     if (hold)
         window.clearTimeout(hold.timer);
     hold = undefined;
+}
+const visibleRect = (element) => {
+    const bounds = element?.getBoundingClientRect();
+    return bounds && bounds.width > 0 && bounds.height > 0 && getComputedStyle(element).visibility !== "hidden" ? bounds : undefined;
+};
+/** v2.0.0: right edge of Foundry's left column (tools, scene cards, players) where it shares the bar's height */
+const LEFT_COLUMN = "#scene-controls button, #scene-navigation .scene, #scene-navigation-expand, #scene-navigation > button, #players";
+function leftColumnEdge(top, bottom) {
+    let right = 0;
+    for (const element of document.querySelectorAll(LEFT_COLUMN)) {
+        if (element.closest("#pvt-bottom-dock"))
+            continue; // Players moved into the Visual Tools' bottom dock
+        const bounds = visibleRect(element);
+        if (bounds && bounds.top < bottom && bounds.bottom > top && bounds.right < window.innerWidth / 2)
+            right = Math.max(right, bounds.right);
+    }
+    return right;
 }
 function position() {
     if (!root)
         return;
     const sidebar = document.getElementById("sidebar")?.getBoundingClientRect();
     const edge = sidebar?.width ? sidebar.left : window.innerWidth;
-    const controls = document.getElementById("controls");
     const layers = [];
-    for (let node = controls; node; node = node.parentElement) {
+    for (let node = document.getElementById("scene-controls"); node; node = node.parentElement) {
         const z = Number.parseInt(getComputedStyle(node).zIndex);
         if (Number.isFinite(z) && z > 0)
             layers.push(z);
@@ -133,97 +50,41 @@ function position() {
     root.style.zIndex = String(layers.length ? Math.max(0, Math.min(...layers) - 1) : 19);
     // GM-Edit: dragged somewhere by this user – stays there (clamped into the window) until "back to the centre"
     const free = freePosition();
-    if (free && (root.dataset.dock === "top" || root.dataset.dock === "bottom")) {
+    if (free) {
         placeFree(free.x, free.y);
         return;
     }
     // GM-Edit: the bar is always centered on the visible canvas, docked at the top or the bottom.
-    if (root.dataset.dock === "top" || root.dataset.dock === "bottom") {
-        const center = edge / 2;
-        const width = Math.min(root.offsetWidth, Math.max(150, edge - 24));
-        const left = center - width / 2, right = center + width / 2;
-        root.style.maxWidth = Math.max(150, edge - 24) + "px";
-        root.style.left = center + "px";
+    // v2.0.0: Foundry V13 lists the scenes in a column at the left – the bar moves aside instead of below it.
+    const place = (top, bottom) => {
+        const start = leftColumnEdge(top, bottom);
+        const min = start ? start + 8 : 12;
+        root.style.maxWidth = Math.max(150, edge - 12 - min) + "px";
+        const width = root.offsetWidth;
+        root.style.left = Math.max(min, (edge - width) / 2) + "px";
         root.style.right = "auto";
-        root.style.transform = "translateX(-50%)";
-        const overlaps = (element) => {
-            const bounds = element?.getBoundingClientRect();
-            if (!element || !bounds || bounds.width <= 0 || bounds.height <= 0 || getComputedStyle(element).visibility === "hidden")
-                return;
-            return bounds.left < right && bounds.right > left ? bounds : undefined;
-        };
-        if (root.dataset.dock === "top") {
-            let top = 8;
-            for (const id of ["navigation", "loading"]) {
-                const bounds = overlaps(document.getElementById(id));
-                if (bounds && bounds.bottom + 6 > top && bounds.top < window.innerHeight / 2)
-                    top = bounds.bottom + 6;
-            }
-            root.style.top = top + "px";
-            root.style.bottom = "auto";
-            root.style.maxHeight = Math.max(100, window.innerHeight - top - 8) + "px";
-        }
-        else {
-            let bottom = window.innerHeight - 8;
-            for (const element of [document.getElementById("hotbar"), players]) {
-                const bounds = overlaps(element);
-                if (bounds && bounds.top - 6 < bottom && bounds.top > window.innerHeight / 2)
-                    bottom = bounds.top - 6;
-            }
-            root.style.top = "auto";
-            root.style.bottom = (window.innerHeight - bottom) + "px";
-            root.style.maxHeight = Math.max(100, bottom - 8) + "px";
-        }
-        return;
-    }
-    root.style.removeProperty("transform");
-    if (root.dataset.dock === "bottom-docked" && bottomDock) {
-        const fullWidth = barSetting("combatBarFullWidth");
-        document.body.classList.toggle("dx-dock-full-width", fullWidth);
-        bottomDock.style.zIndex = root.style.zIndex;
-        bottomDock.style.right = (fullWidth ? 8 : Math.max(8, window.innerWidth - edge + 8)) + "px";
-        if (fullWidth)
-            document.body.style.setProperty("--dx-dock-space", `${Math.ceil(bottomDock.getBoundingClientRect().height) + 16}px`);
-        else
-            document.body.style.removeProperty("--dx-dock-space");
-        for (const property of ["left", "right", "top", "bottom", "max-height", "max-width"])
-            root.style.removeProperty(property);
-        positionEndTurn();
-        return;
-    }
-    if (root.dataset.dock === "top-right") {
-        root.style.left = "auto";
-        root.style.bottom = "auto";
+        root.style.transform = "none";
+    };
+    const height = root.offsetHeight;
+    if (root.dataset.dock === "top") {
         root.style.top = "8px";
-        root.style.right = Math.max(8, window.innerWidth - edge + 8) + "px";
-        root.style.maxHeight = Math.max(100, window.innerHeight - 24) + "px";
-        root.style.maxWidth = Math.max(150, edge - 24) + "px";
-        positionEndTurn();
+        root.style.bottom = "auto";
+        root.style.maxHeight = Math.max(100, window.innerHeight - 16) + "px";
+        place(8, 8 + height);
         return;
+    }
+    let bottom = window.innerHeight - 8;
+    // the macro bar, or the bottom dock of Pneuma's Visual Tools (which then holds the macro bar)
+    const width = Math.min(root.offsetWidth, Math.max(150, edge - 24));
+    for (const id of ["hotbar", "pvt-bottom-dock"]) {
+        const bounds = visibleRect(document.getElementById(id));
+        if (bounds && bounds.left < (edge + width) / 2 && bounds.right > (edge - width) / 2 && bounds.top - 6 < bottom && bounds.top > window.innerHeight / 2)
+            bottom = bounds.top - 6;
     }
     root.style.top = "auto";
-    root.style.right = "auto";
-    const anchor = players?.getBoundingClientRect();
-    const visible = anchor && anchor.width > 0 && anchor.height > 0;
-    let top = visible ? anchor.top : window.innerHeight - 12;
-    // Horizontal portraits extend over the macro area when Players is collapsed.
-    const hotbar = document.getElementById("hotbar");
-    const macros = hotbar?.getBoundingClientRect();
-    if (root.dataset.orientation === "horizontal" && macros && macros.width > 0 && macros.height > 0
-        && getComputedStyle(hotbar).visibility !== "hidden"
-        && 15 + root.offsetWidth > macros.left && 15 < macros.right) {
-        top = Math.min(top, macros.top);
-    }
-    root.style.left = "15px";
-    root.style.bottom = String(window.innerHeight - top + 6) + "px";
-    const mainControls = Array.from(controls?.querySelectorAll(":scope > ol.main-controls > li, :scope > ol > li.scene-control") ?? [])
-        .map(button => button.getBoundingClientRect()).filter(bounds => bounds.width > 0 && bounds.height > 0);
-    const controlsBottom = mainControls.length ? Math.max(...mainControls.map(bounds => bounds.bottom)) : controls?.getBoundingClientRect().bottom ?? 8;
-    root.style.maxHeight = root.dataset.orientation === "vertical"
-        ? Math.max(0, top - 6 - controlsBottom - 8) + "px"
-        : Math.max(100, top - 16) + "px";
-    root.style.maxWidth = `${Math.max(150, (sidebar?.width ? sidebar.left : window.innerWidth) - 30)}px`;
-    positionEndTurn();
+    root.style.bottom = (window.innerHeight - bottom) + "px";
+    root.style.maxHeight = Math.max(100, bottom - 8) + "px";
+    place(bottom - height, bottom);
 }
 // ---------- GM-Edit: free position (drag like the NET window, button back to the centre) ----------
 function freePosition() {
@@ -667,7 +528,7 @@ function bind(root) {
         const id = target.closest("[data-entry-id]")?.dataset.entryId;
         const entry = barEntries().find(entry => entry.id === id);
         const actor = entry?.actor ?? entry?.combatant?.actor ?? entry?.token?.actor;
-        // Same sheet-view permission used by Foundry v12's combat tracker.
+        // Same sheet-view permission used by Foundry's combat tracker.
         if (actor?.testUserPermission(game.user, "OBSERVER")) {
             closeBarFlyout();
             try {
@@ -694,7 +555,7 @@ function bind(root) {
                 suppressClick = true;
                 if (game.user?.isGM || game.user?.hasPermission("PING_CANVAS"))
                     void navigateBarEntry(id, pull ? "pull" : "ping").catch(report);
-            }, MouseInteractionManager.LONG_PRESS_DURATION_MS) };
+            }, foundry.canvas.interaction.MouseInteractionManager.LONG_PRESS_DURATION_MS) };
     });
     root.addEventListener("pointermove", event => {
         if (hold && Math.hypot(event.clientX - hold.x, event.clientY - hold.y) > 8) {
@@ -727,25 +588,13 @@ function render() {
     if (!root) {
         root = document.createElement("nav");
         root.id = "dx-combat-bar";
-        root.className = "app";
         root.setAttribute("aria-label", "Combat bar");
         bind(root);
         document.body.append(root);
         observer = new ResizeObserver(position);
         observer.observe(root);
     }
-    const anchor = document.getElementById("players");
-    if (players !== anchor) {
-        observer.disconnect();
-        observer.observe(root);
-        players = anchor;
-        if (players)
-            observer.observe(players);
-        const left = document.getElementById("ui-left");
-        if (left)
-            observer.observe(left);
-    }
-    for (const id of ["sidebar", "hotbar", "controls"]) {
+    for (const id of ["sidebar", "sidebar-content", "hotbar", "players", "scene-controls", "ui-left", "pvt-bottom-dock"]) {
         const element = document.getElementById(id);
         if (element)
             observer.observe(element);
@@ -761,10 +610,8 @@ function render() {
     // GM-Edit: portrait height 196 / 128 / 96 / 64 px, always 9:16
     const size = portraitHeight();
     const dock = barDock();
-    const docked = false;
     const orientation = "horizontal";
     const minimized = game.settings.get(MODULE, "combatBarMinimized");
-    syncBottomDock(false, size);
     position();
     const key = JSON.stringify([!!freePosition(), JSON.stringify(savedLayout() ?? null), size, orientation, dock, minimized, barSetting("combatBarNameOnly"), combat?.id, combat?.round, combat?.turn, pending?.id, game.user?.isGM, mode, endTurn, turnPending, modePending,
         entries.map(entry => [entry.id, entry.name, entry.img, entry.active, entry.hidden, entry.defeated, !!entry.token, entry.combatant?.initiative ?? null])]);
@@ -799,8 +646,7 @@ function render() {
     toolbar.className = "dx-bar-display";
     const collapse = button(minimized ? "+" : "−", minimized ? "Restore combat bar" : "Minimize combat bar", "minimize");
     collapse.setAttribute("aria-expanded", String(!minimized));
-    if (!docked)
-        toolbar.append(collapse);
+    toolbar.append(collapse);
     // GM-Edit: move handle – and "back to the centre" while the bar is placed freely
     const icon = (b, name) => { const i = document.createElement("i"); i.className = `fas ${name}`; i.setAttribute("aria-hidden", "true"); b.append(i); return b; };
     if (dock === "top" || dock === "bottom") {
@@ -852,8 +698,8 @@ function render() {
             if (game.user?.isGM) {
                 round.tabIndex = 0;
                 round.setAttribute("aria-label", `Round ${combat.round}: initiative controls`);
-                round.addEventListener("pointerenter", () => void showBarInitiative(root, round).catch(report));
-                round.addEventListener("focus", () => void showBarInitiative(root, round).catch(report));
+                round.addEventListener("pointerenter", () => showBarInitiative(root, round));
+                round.addEventListener("focus", () => showBarInitiative(root, round));
             }
             header.append(round);
             if (game.user?.isGM) {
@@ -969,10 +815,8 @@ function remove() {
     closeBarFlyout();
     observer?.disconnect();
     observer = undefined;
-    restoreBottomDock();
     root?.remove();
     root = undefined;
-    players = null;
     renderKey = "";
 }
 /** GM-Edit: when a combat starts, the combatant with the highest initiative acts first and its token is selected. */
@@ -1141,7 +985,7 @@ export function registerCombatBar() {
     // v1.0.27: plain text settings ("#rrggbb") with a colour picker added in the settings window – the ColorField lost
     // some colours (black came back as the default)
     const colorType = String;
-    Hooks.on("renderSettingsConfig", (_app, html) => addTintPickers(html?.[0] ?? html));
+    Hooks.on("renderSettingsConfig", (_app, element) => addTintPickers(element));
     const presets = Object.fromEntries(Object.entries(TINT_PRESETS).map(([key, [label]]) => [key, label]));
     game.settings.register(MODULE, "combatBarTintPreset", {
         name: "Damage tint colour", hint: "Colour of the damage tint on the portraits of characters (HP) – or \"Own colour code\" and pick it below.",
@@ -1170,7 +1014,7 @@ export function registerCombatBar() {
             row.classList.toggle("controlled", !!entries.find(entry => entry.id === row.dataset.entryId)?.token?.controlled);
         });
     });
-    for (const hook of ["ready", "canvasReady", "renderPlayerList", "renderSceneNavigation", "renderSceneControls", "collapseSidebar", "renderSidebar", "renderCombatTracker", "createToken", "deleteToken",
+    for (const hook of ["ready", "canvasReady", "renderPlayers", "renderSceneNavigation", "collapseSceneNavigation", "renderSceneControls", "collapseSidebar", "pvtBottomDockChanged", "renderSidebar", "renderCombatTracker", "createToken", "deleteToken",
         "updateActor", "updateUser", "userConnected", "createCombat", "updateCombat", "deleteCombat", "createCombatant", "updateCombatant", "deleteCombatant"])
         Hooks.on(hook, refresh);
     const visibility = new WeakMap();
@@ -1192,11 +1036,9 @@ export function registerCombatBar() {
     window.addEventListener("blur", cancelHold);
     window.addEventListener("pointerdown", event => { if (root && !root.contains(event.target)) {
         closeBarFlyout();
-    } if (bottomDock && !bottomDock.contains(event.target))
-        closeDockPlayers(); });
+    } });
     window.addEventListener("keydown", event => { if (event.key === "Escape") {
         closeBarFlyout();
-        closeDockPlayers();
     } });
     for (const hook of ["createActiveEffect", "updateActiveEffect", "deleteActiveEffect"])
         Hooks.on(hook, invalidateBarStatuses);

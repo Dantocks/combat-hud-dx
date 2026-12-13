@@ -1,6 +1,10 @@
-<form autocomplete="off">
-  <div class="dx-bar-settings-body">{{{settingsHTML}}}</div>
-  <footer class="sheet-footer flexrow">
+<div>
+  <div class="dx-bar-settings-body standard-form">
+    {{#each settings as |row|}}
+    {{formGroup row.field value=row.value rootId=@root.rootId}}
+    {{/each}}
+  </div>
+  <footer class="form-footer">
     <button type="button" data-close><i class="fas fa-check"></i> Done</button>
   </footer>
-</form>
+</div>

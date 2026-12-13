@@ -1,10 +1,12 @@
-// Combat HUD dX v1.0.39
+// Combat HUD dX v2.0.0
 // An unofficial add-on for Pneuma's Combat Tools: a reworked combat bar, running next to the original
 // Pneuma's Combat Tools (required). Combat Tools keeps the movement rules, End Turn handling, the Players list and
 // its Biomonitor; this module adds the combat bar and a Readouts line at the Biomonitor (Armor, Luck).
 // Based on Pneuma's Combat Tools by GMPneuma – unofficial content under the R. Talsorian Games Homebrew Content Policy.
 //
 // Changelog
+//  v2.0.0: for Foundry V13 and Pneuma's Combat Tools 2.0 (Foundry V12: v1.0.39); new option "Movement colours on the token
+//          ruler" – walk green, run orange, beyond red; scene navigation by folder and lock in V13's new scene list.
 //  v1.0.39: right-click menu of a portrait (GM): "Remove combatant" takes it out of the combat; option "Visibility toggle
 //          hides the token too" (on) – "Toggle visibility" also hides / shows the token on the map.
 //  v1.0.38: combat bar designs (GM, Configure Combat Bar): Default, Biomonitor (the look of Combat Tools' Biomonitor) or
@@ -66,6 +68,7 @@ import { registerBiomonitorLayout } from "./biomonitor.js";
 import { registerHudCompat } from "./hud-compat.js";
 import { registerSceneNav } from "./scene-nav.js";
 import { registerCombatBarDesign } from "./combat-bar-design.js";
+import { registerTokenRuler } from "./token-ruler.js";
 const MODULE = "pneuma-combat-hud-dx";
 const PCT = "pneuma-combattools";
 const pctActive = () => !!game.modules?.get(PCT)?.active;
@@ -87,14 +90,19 @@ Hooks.once("init", () => {
     });
     // the GM's own choice, published for the players
     game.settings.register(MODULE, "gmHUDAnimations", { scope: "world", config: false, type: Boolean, default: false, onChange: () => void followGM() });
-    Hooks.on("clientSettingChanged", (key) => { if (key === `${PCT}.eyeHUDAnimateMessages`)
-        void followGM().catch(error => console.error(MODULE, "HUD animations", error)); });
+    // v2.0.0: Combat Tools keeps this setting per user (a Setting document) instead of per client
+    const animationsChanged = (key) => { if (key === `${PCT}.eyeHUDAnimateMessages`)
+        void followGM().catch(error => console.error(MODULE, "HUD animations", error)); };
+    Hooks.on("clientSettingChanged", animationsChanged);
+    for (const hook of ["createSetting", "updateSetting"])
+        Hooks.on(hook, (setting) => animationsChanged(setting?.key));
     game.settings.register(MODULE, "migrated", { scope: "client", config: false, type: Boolean, default: false });
     game.settings.register(MODULE, "migratedWorld", { scope: "world", config: false, type: Boolean, default: false });
     registerReadouts();
     registerBiomonitorLayout();
     registerHudCompat();
     registerSceneNav();
+    registerTokenRuler();
     // Combat Tools' Biomonitor only while a token is selected (otherwise it shows the assigned character all the time)
     game.settings.register(MODULE, "biomonitorNeedsToken", {
         name: "Biomonitor only with a selected token", hint: "Hide the Biomonitor of Pneuma's Combat Tools (and the Readouts below it) while no token is selected on the map. Select a token and it is there again.",
@@ -173,7 +181,7 @@ function stored(key, scope) {
             return raw === null ? undefined : JSON.parse(raw);
         }
         const doc = game.settings.storage.get("world")?.getSetting?.(`${PCT}.${key}`);
-        return doc ? JSON.parse(doc.value) : undefined;
+        return doc?._source ? JSON.parse(doc._source.value) : undefined;
     }
     catch {
         return undefined;

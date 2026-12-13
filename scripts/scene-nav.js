@@ -1,8 +1,10 @@
 // Combat HUD dX – scene navigation by folder (v1.0.31 · v1.0.33, GM only)
-// A drop-down at the left of Foundry's scene navigation: "All scenes" or one or more folders of the Scenes tab
+// A folder button at Foundry's scene navigation: "All scenes" or one or more folders of the Scenes tab
 // (several at once, the drop-down stays open while you tick them). With folders chosen, the navigation shows the
 // scenes of these folders (sub-folders too, in the order of the Scenes tab) – plus the active / viewed scene.
 // The choice is kept per GM client. Players' navigation is not touched.
+// v2.0.0 (Foundry V13): the navigation is a column with two lists – on top the active / viewed scenes and those with
+// players, below the others (opened with the arrow). The folders fill the lower list; the upper one stays Foundry's.
 const MODULE = "pneuma-combat-hud-dx";
 const SETTING = "sceneNavFolders";
 const enabled = () => { try {
@@ -57,29 +59,22 @@ function folderScenes(ids) {
 export function registerSceneNav() {
     game.settings.register(MODULE, "sceneNavByFolder", {
         name: "Scene navigation: folder drop-down",
-        hint: "GM: a drop-down at the left of the scene navigation – \"All scenes\" or one or more folders of the Scenes tab. The navigation then shows only the scenes of these folders (sub-folders too); the active scene always stays. Players are not affected.",
+        hint: "GM: a folder button at the scene navigation – \"All scenes\" or one or more folders of the Scenes tab. The navigation then shows only the scenes of these folders (sub-folders too); the active and viewed scenes always stay. Players are not affected.",
         scope: "world", config: true, type: Boolean, default: true, onChange: () => ui.nav?.render(),
     });
     game.settings.register(MODULE, SETTING, { scope: "client", config: false, type: String, default: "[]", onChange: () => ui.nav?.render() });
-    // v1.0.37: patched right away (init) – the first drawing of the navigation already uses the folders. A render
-    // asked for while Foundry is still drawing the bar is dropped, so it is asked again once everything has loaded.
+    // v1.0.37: patched right away (init) – the first drawing of the navigation already uses the folders
     patchScenes();
-    const refresh = () => { if (enabled())
-        ui.nav?.render(); };
     Hooks.once("ready", () => {
         if (!game.user?.isGM)
             return;
         document.addEventListener("pointermove", dragMove, { passive: true });
         document.addEventListener("pointerup", dragEnd, true);
         document.addEventListener("pointercancel", dragEnd, true);
-        refresh();
-        setTimeout(refresh, 750);
-        setTimeout(refresh, 2500);
     });
-    Hooks.once("canvasReady", () => setTimeout(refresh, 100));
     game.settings.register(MODULE, "sceneNavAll", { scope: "client", config: false, type: Boolean, default: true, onChange: () => ui.nav?.render() });
     game.settings.register(MODULE, "sceneNavLocked", { scope: "client", config: false, type: Boolean, default: true, onChange: () => ui.nav?.render() });
-    Hooks.on("renderSceneNavigation", (_app, html) => { const root = html?.[0] ?? html; addButton(root); addLock(root); });
+    Hooks.on("renderSceneNavigation", (_app, root) => { addButton(root); addLock(root); });
     for (const hook of ["createScene", "updateScene", "deleteScene", "createFolder", "updateFolder", "deleteFolder"])
         Hooks.on(hook, (doc) => {
             if (!enabled() || (hook.endsWith("Folder") && doc?.type !== "Scene"))
@@ -90,37 +85,41 @@ export function registerSceneNav() {
                 ui.nav?.render();
         });
 }
-/** the navigation's scene list: with folders chosen, their scenes (+ the active / viewed one) */
+/** the navigation's scene lists: with folders chosen, the lower list shows their scenes */
 function patchScenes() {
-    const proto = (CONFIG.ui?.nav ?? globalThis.SceneNavigation)?.prototype;
-    let desc, p = proto;
-    while (p && !desc) {
-        desc = Object.getOwnPropertyDescriptor(p, "scenes");
-        p = Object.getPrototypeOf(p);
-    }
-    if (!desc?.get || proto.__dxScenes)
+    const proto = CONFIG.ui?.nav?.prototype;
+    if (!proto?._prepareContext || proto.__dxScenes)
         return;
     proto.__dxScenes = true;
-    Object.defineProperty(proto, "scenes", {
-        configurable: true,
-        get() {
-            const original = desc.get.call(this);
-            const ids = chosen();
-            if (!ids.length)
-                return original;
-            // v1.0.33: Foundry's own navigation order (as dragged in the bar) – scenes not in the navigation after them
-            // in the order of the Scenes tab; the active / viewed scene sits at its normal place
-            const list = folderScenes(ids);
-            // v1.0.36: "All scenes" ticked too – every scene with "Show in Navigation" plus the folders' scenes
-            for (const s of original)
-                if ((showAll() || s.active || s.isView) && !list.includes(s))
-                    list.push(s);
-            // v1.0.35: a scene not in the navigation that was moved by hand (lock open) keeps its place too
-            const tab = new Map(list.map((s, i) => [s, i]));
-            return list.sort((a, b) => Number(placed(b)) - Number(placed(a))
-                || (placed(a) ? (a.navOrder ?? 0) - (b.navOrder ?? 0) : 0) || tab.get(a) - tab.get(b));
-        },
-    });
+    const prepare = proto._prepareContext;
+    proto._prepareContext = async function (...args) {
+        const context = await prepare.apply(this, args);
+        const ids = chosen();
+        if (!ids.length || !context?.scenes?.inactive)
+            return context;
+        const top = new Set((context.scenes.active ?? []).map(s => s.id));
+        const entries = new Map(context.scenes.inactive.map(s => [s.id, s]));
+        // v1.0.33: Foundry's own navigation order (as dragged in the list) – scenes not in the navigation after them
+        // in the order of the Scenes tab
+        const list = folderScenes(ids).filter(s => !top.has(s.id));
+        // v1.0.36: "All scenes" ticked too – every scene with "Show in Navigation" plus the folders' scenes
+        if (showAll())
+            for (const id of entries.keys()) {
+                const scene = game.scenes.get(id);
+                if (scene && !list.includes(scene))
+                    list.push(scene);
+            }
+        // v1.0.35: a scene not in the navigation that was moved by hand (lock open) keeps its place too
+        const tab = new Map(list.map((s, i) => [s, i]));
+        list.sort((a, b) => Number(placed(b)) - Number(placed(a))
+            || (placed(a) ? (a.navOrder ?? 0) - (b.navOrder ?? 0) : 0) || tab.get(a) - tab.get(b));
+        context.scenes.inactive = list.map(scene => entries.get(scene.id) ?? {
+            id: scene.id, active: false, isView: false, navOrder: scene.navOrder, name: scene.navName || scene.name,
+            tooltip: scene.navName ? scene.name : "", cssClass: scene.ownership?.default === 0 ? "gm" : "",
+        });
+        context.canExpand = context.scenes.inactive.length;
+        return context;
+    };
 }
 /** in the navigation, or moved there by hand: sorted by navOrder (v1.0.34: active / viewed don't count – fixed places) */
 const placed = (s) => !!(s.navigation || s.getFlag?.(MODULE, "navPlaced"));
@@ -137,8 +136,8 @@ function addButton(root) {
     root.querySelector(".dx-nav-folders")?.remove();
     button = document.createElement("button");
     button.type = "button";
-    button.className = "dx-nav-folders";
-    // icon only, under the navigation toggle – takes no width from the scene list
+    button.className = "ui-control dx-nav-folders";
+    // icon only, at the right of the scene list below Foundry's arrow
     const ids = chosen();
     button.classList.toggle("dx-active", ids.length > 0);
     button.title = ids.length ? `Scene navigation: ${showAll() ? "all scenes + " : ""}${ids.map(id => game.folders.get(id).name).join(", ")}` : "Scene navigation: all scenes – click to show only some folders of the Scenes tab";
@@ -146,17 +145,7 @@ function addButton(root) {
     for (const type of ["mousedown", "pointerdown", "dragstart"])
         button.addEventListener(type, ev => ev.stopPropagation());
     button.addEventListener("click", ev => { ev.preventDefault(); ev.stopPropagation(); panel ? closePanel() : openPanel(); });
-    const toggle = root.querySelector("#nav-toggle");
-    if (toggle)
-        toggle.after(button);
-    else
-        root.prepend(button);
-    if (toggle) {
-        button.style.left = `${toggle.offsetLeft}px`;
-        button.style.top = `${toggle.offsetTop + toggle.offsetHeight + 4}px`;
-        button.style.width = `${toggle.offsetWidth || 32}px`;
-        button.style.height = `${toggle.offsetHeight || 32}px`;
-    }
+    root.append(button);
     if (panel)
         place();
 }
@@ -206,11 +195,16 @@ function fillPanel() {
             const next = new Set(chosen());
             box.checked ? next.add(box.dataset.folder) : next.delete(box.dataset.folder);
             // the last folder unticked: back to "All scenes"
-            void (next.size ? Promise.resolve() : game.settings.set(MODULE, "sceneNavAll", true)).then(() => save([...next])).then(fillPanel);
+            void (next.size ? Promise.resolve() : game.settings.set(MODULE, "sceneNavAll", true)).then(() => save([...next])).then(() => {
+                fillPanel();
+                // the folders' scenes are in the list below the arrow – open it
+                if (next.size && ui.nav && !ui.nav.expanded)
+                    ui.nav.toggleExpanded(true);
+            });
         });
 }
 
-// v1.0.35: lock below the navigation toggle – open: drag the scene cards freely (smooth, live), closed: nothing moves
+// v1.0.35: lock below the folder button – open: drag the scene cards freely (smooth, live), closed: nothing moves
 const locked = () => { try {
     return game.settings.get(MODULE, "sceneNavLocked") !== false;
 }
@@ -221,28 +215,25 @@ function addLock(root) {
     if (!root?.querySelector || !game.user?.isGM)
         return;
     root.querySelector(".dx-nav-lock")?.remove();
-    const toggle = root.querySelector("#nav-toggle"), above = root.querySelector(".dx-nav-folders") ?? toggle;
     const lock = document.createElement("button");
     lock.type = "button";
-    lock.className = `dx-nav-lock${locked() ? "" : " dx-open"}`;
+    lock.className = `ui-control dx-nav-lock${locked() ? "" : " dx-open"}`;
     lock.title = locked() ? "Scene cards locked – click to unlock and arrange them by dragging" : "Scene cards unlocked – drag them to arrange them, click to lock";
     lock.innerHTML = `<i class="fas ${locked() ? "fa-lock" : "fa-lock-open"}"></i>`;
     for (const type of ["mousedown", "pointerdown", "dragstart"])
         lock.addEventListener(type, ev => ev.stopPropagation());
     lock.addEventListener("click", ev => { ev.preventDefault(); ev.stopPropagation(); void game.settings.set(MODULE, "sceneNavLocked", !locked()); });
-    (above ?? root.firstChild)?.after?.(lock) ?? root.prepend(lock);
-    if (above) {
-        lock.style.left = `${above.offsetLeft}px`;
-        lock.style.top = `${above.offsetTop + above.offsetHeight + 4}px`;
-        lock.style.width = `${toggle?.offsetWidth || 32}px`;
-        lock.style.height = `${toggle?.offsetHeight || 32}px`;
-    }
+    lock.classList.toggle("dx-first", !root.querySelector(".dx-nav-folders"));
+    root.append(lock);
     // Foundry's own (HTML) dragging of the cards is off – ours replaces it
     for (const li of root.querySelectorAll("li.scene")) {
         li.draggable = false;
+        li.addEventListener("dragstart", ev => { ev.preventDefault(); ev.stopImmediatePropagation(); }, true);
+        // the upper list (viewed, active, with players) is always sorted by Foundry
+        if (!li.closest("#scene-navigation-inactive"))
+            continue;
         li.classList.toggle("dx-movable", !locked());
         li.addEventListener("pointerdown", ev => dragStart(ev, li));
-        li.addEventListener("dragstart", ev => { ev.preventDefault(); ev.stopPropagation(); }, true);
     }
 }
 let drag = null;
@@ -251,6 +242,8 @@ function dragStart(ev, li) {
         return;
     drag = { li, list: li.parentElement, x: ev.clientX, y: ev.clientY, started: false, id: ev.pointerId };
 }
+/** Foundry V13 scales its interface (--ui-scale): screen pixels per layout pixel */
+const scaleOf = (card) => card.getBoundingClientRect().width / card.offsetWidth || 1;
 /** FLIP: the other cards glide to their new places */
 function animateMove(list, change) {
     const cards = Array.from(list.querySelectorAll("li.scene")).filter(c => c !== drag.li);
@@ -258,7 +251,7 @@ function animateMove(list, change) {
     change();
     for (const c of cards) {
         const a = before.get(c), b = c.getBoundingClientRect();
-        const dx = a.left - b.left, dy = a.top - b.top;
+        const s = scaleOf(c), dx = (a.left - b.left) / s, dy = (a.top - b.top) / s;
         if (!dx && !dy)
             continue;
         c.style.transition = "none";
@@ -270,8 +263,8 @@ function follow(ev) {
     // the dragged card sits on the pointer: its layout place minus the offset
     const li = drag.li;
     li.style.transform = "";
-    const r = li.getBoundingClientRect();
-    li.style.transform = `translate(${ev.clientX - drag.grabX - r.left}px, ${ev.clientY - drag.grabY - r.top}px)`;
+    const r = li.getBoundingClientRect(), s = scaleOf(li);
+    li.style.transform = `translate(${(ev.clientX - drag.grabX - r.left) / s}px, ${(ev.clientY - drag.grabY - r.top) / s}px)`;
 }
 function dragMove(ev) {
     if (!drag || ev.pointerId !== drag.id)
@@ -290,7 +283,7 @@ function dragMove(ev) {
     const others = Array.from(drag.list.querySelectorAll("li.scene")).filter(c => c !== drag.li);
     const over = others.find(c => { const r = c.getBoundingClientRect(); return ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom; });
     if (over) {
-        const r = over.getBoundingClientRect(), after = ev.clientX > r.left + r.width / 2;
+        const r = over.getBoundingClientRect(), after = ev.clientY > r.top + r.height / 2;
         const target = after ? over.nextElementSibling : over;
         if (target !== drag.li && (after ? over.nextElementSibling !== drag.li : over.previousElementSibling !== drag.li))
             animateMove(drag.list, () => drag.list.insertBefore(drag.li, target));
@@ -318,7 +311,7 @@ function dragEnd(ev) {
     const ids = Array.from(list.querySelectorAll("li.scene")).map(c => c.dataset.sceneId).filter(Boolean);
     setTimeout(() => void saveOrder(ids).catch(error => console.error(MODULE, "scene order", error)), 130);
 }
-/** the new order: navOrder rising from left to right (only the scenes that need it are changed) */
+/** the new order: navOrder rising from top to bottom (only the scenes that need it are changed) */
 async function saveOrder(ids) {
     const updates = [];
     let prev = -Infinity;

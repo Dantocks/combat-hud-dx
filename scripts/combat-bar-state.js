@@ -117,5 +117,6 @@ export function movementBlocked(doc, changes, userId) {
 /** Movement rules (No Movement / Combat Move, new-combat default) are registered and enforced by Combat Tools itself –
  *  even with its own bar hidden. This bar only reads and sets the shared mode, and redraws when it changes. */
 export function registerBarMovement(refresh) {
-    Hooks.on("updateSetting", (setting) => { if (String(setting?.key ?? "").startsWith(PCT + ".combatBar")) refresh(); });
+    for (const hook of ["createSetting", "updateSetting"]) // the first change of a setting creates its document
+        Hooks.on(hook, (setting) => { if (String(setting?.key ?? "").startsWith(PCT + ".combatBar")) refresh(); });
 }

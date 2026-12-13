@@ -1,17 +1,17 @@
 {
   "id": "pneuma-combat-hud-dx",
   "title": "Combat HUD dX",
-  "description": "Unofficial add-on for Pneuma's Combat Tools (required): a combat bar (9:16 portraits, top/bottom, free position, initiative, REZ for Black ICE – active once tokens are toggled into combat) and a Readouts line at the Biomonitor (Armor, Luck, effects). Uses code from Pneuma's Combat Tools by GMPneuma. Created with Claude.ai.",
-  "version": "1.0.39",
+  "description": "Unofficial add-on for Pneuma's Combat Tools (required): a combat bar (9:16 portraits, top/bottom, free position, initiative, REZ for Black ICE – active once tokens are toggled into combat) and a Readouts line at the Biomonitor (Armor, Luck, effects), a movable Biomonitor, scene navigation by folder and movement colours on the token ruler. Uses code from Pneuma's Combat Tools by GMPneuma. Created with Claude.ai.",
+  "version": "2.0.0",
   "authors": [
     {
       "name": "Dantocks"
     }
   ],
   "compatibility": {
-    "minimum": "12",
-    "verified": "12.343",
-    "maximum": "12"
+    "minimum": "13",
+    "verified": "13.351",
+    "maximum": "13"
   },
   "relationships": {
     "systems": [
@@ -23,7 +23,10 @@
     "requires": [
       {
         "id": "pneuma-combattools",
-        "type": "module"
+        "type": "module",
+        "compatibility": {
+          "minimum": "2.0.0"
+        }
       }
     ]
   },
@@ -35,5 +38,5 @@
   ],
   "url": "https://github.com/Dantocks/combat-hud-dx",
   "manifest": "https://github.com/Dantocks/combat-hud-dx/releases/latest/download/module.json",
-  "download": "https://github.com/Dantocks/combat-hud-dx/releases/download/v1.0.39/pneuma-combat-hud-dx_v1.0.39.zip"
+  "download": "https://github.com/Dantocks/combat-hud-dx/releases/download/v2.0.0/pneuma-combat-hud-dx_v2.0.0.zip"
 }

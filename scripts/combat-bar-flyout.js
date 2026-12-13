@@ -69,7 +69,7 @@ export async function navigateBarEntry(id, action) {
         if (entry.token.document.parent?.id !== canvas.scene?.id)
             return;
         if (action === "pull") {
-            // V12 merges pull/style into the broadcast ping; the published types omit these options.
+            // Foundry merges pull/style into the broadcast ping; the published types omit these options.
             const options = { pull: true, style: CONFIG.Canvas.pings.types.PULL };
             await canvas.ping(entry.token.center, options);
         }
@@ -89,6 +89,18 @@ export async function navigateBarEntry(id, action) {
     else
         await tracker._onPanToCombatant(combatant);
 }
+/** v2.0.0: the rows of Foundry's own (configured) combat tracker for this encounter, drawn by a tracker of their own –
+ *  the open sidebar keeps the encounter it shows */
+async function trackerRows(combat) {
+    const Tracker = ui.combat.constructor;
+    const tracker = new Tracker();
+    tracker.viewed = combat;
+    const options = { isFirstRender: true, parts: ["tracker"] };
+    const context = await tracker._preparePartContext("tracker", await tracker._prepareContext(options), options);
+    const template = document.createElement("template");
+    template.innerHTML = await foundry.applications.handlebars.renderTemplate(Tracker.PARTS.tracker.template, context);
+    return { tracker, content: template.content };
+}
 export async function showBarControls(root, row) {
     const combat = displayedBarCombat(), entry = barEntries(combat).find(entry => entry.id === row.dataset.entryId); // GM-Edit: also prepared encounters
     if (!combat || !entry?.combatant || !ui.combat)
@@ -106,22 +118,18 @@ export async function showBarControls(root, row) {
     flyout.classList.add("combatant", "dx-bar-controls");
     flyout.dataset.combatantId = entry.id;
     flyout.setAttribute("aria-label", `${entry.name}: combat controls`);
-    // V12's tracker uses this.viewed in both its template data and per-combatant handler.
-    // A view context reuses that configured tracker without changing the open sidebar encounter.
-    const tracker = Object.assign(Object.create(ui.combat), { viewed: combat });
     const current = revision;
-    const html = await renderTemplate(tracker.template, await tracker.getData());
+    const { tracker, content } = await trackerRows(combat);
     if (current !== revision || !root.isConnected)
         return;
-    const template = document.createElement("template");
-    template.innerHTML = html;
-    const nativeRow = Array.from(template.content.querySelectorAll("[data-combatant-id]")).find(row => row.dataset.combatantId === entry.id);
-    for (const control of Array.from(nativeRow?.querySelectorAll(".combatant-control") ?? [])) {
+    const nativeRow = Array.from(content.querySelectorAll("[data-combatant-id]")).find(row => row.dataset.combatantId === entry.id);
+    for (const control of Array.from(nativeRow?.querySelectorAll(".combatant-control[data-action]") ?? [])) {
         // Native initiative artwork can be black; use the bar's inherited foreground color.
-        if (control.dataset.control === "rollInitiative") {
+        if (control.dataset.action === "rollInitiative") {
             const icon = document.createElement("i");
             icon.className = "fas fa-dice-d20";
             icon.setAttribute("aria-hidden", "true");
+            control.removeAttribute("style");
             control.replaceChildren(icon);
         }
         control.addEventListener("click", event => {
@@ -129,10 +137,10 @@ export async function showBarControls(root, row) {
             event.stopPropagation();
             if (!barEntries().some(row => row.id === entry.id) || displayedBarCombat()?.id !== combat.id)
                 return;
-            const action = control.dataset.control;
+            const action = control.dataset.action;
             const result = game.user?.isGM && (action === "pingCombatant" || action === "panToCombatant")
                 ? navigateBarEntry(entry.id, action === "pingCombatant" ? "ping" : "pan")
-                : tracker._onCombatantControl(event);
+                : tracker._onCombatantControl(event, control);
             // v1.0.39: the visibility toggle hides / shows the token on the map too (option)
             const done = action === "toggleHidden" ? Promise.resolve(result).then(() => syncTokenHidden(entry.combatant)) : result;
             void Promise.resolve(done).catch(error => ui.notifications.error(String(error)));
@@ -142,12 +150,12 @@ export async function showBarControls(root, row) {
     }
     // GM-Edit: type the initiative value by hand
     if (game.user?.isGM || entry.combatant.isOwner) {
-        const manual = document.createElement("a");
+        const manual = document.createElement("button");
+        manual.type = "button";
         manual.className = "combatant-control";
-        manual.dataset.control = "pneumaSetInitiative";
+        manual.dataset.action = "pneumaSetInitiative";
         manual.title = "Enter initiative";
         manual.setAttribute("aria-label", manual.title);
-        manual.setAttribute("role", "button");
         const icon = document.createElement("i");
         icon.className = "fas fa-keyboard";
         icon.setAttribute("aria-hidden", "true");
@@ -163,12 +171,12 @@ export async function showBarControls(root, row) {
     }
     // v1.0.39: take the combatant out of the combat (like switching "Toggle Combat State" off) – GM only
     if (game.user?.isGM) {
-        const remove = document.createElement("a");
+        const remove = document.createElement("button");
+        remove.type = "button";
         remove.className = "combatant-control";
-        remove.dataset.control = "dxRemoveCombatant";
+        remove.dataset.action = "dxRemoveCombatant";
         remove.title = "Remove combatant";
         remove.setAttribute("aria-label", remove.title);
-        remove.setAttribute("role", "button");
         const icon = document.createElement("i");
         icon.className = "fas fa-user-minus";
         icon.setAttribute("aria-hidden", "true");
@@ -202,66 +210,54 @@ async function syncTokenHidden(combatant) {
 /** GM-Edit: dialog to set a combatant's initiative manually */
 async function enterInitiative(combatant) {
     const current = combatant.initiative;
-    const value = await new Promise(resolve => {
-        new Dialog({
-            title: `Initiative — ${combatant.name}`,
-            content: `<form><div class="form-group"><label>Initiative</label><input type="number" name="initiative" step="1" value="${current ?? ""}" autofocus></div></form>`,
-            buttons: { ok: { icon: '<i class="fas fa-check"></i>', label: "Set", callback: (html) => { const raw = html[0].querySelector("[name=initiative]").value.trim(); resolve(raw === "" ? null : Number(raw)); } },
-                cancel: { icon: '<i class="fas fa-times"></i>', label: "Cancel", callback: () => resolve(undefined) } },
-            default: "ok",
-            render: (html) => { const input = html[0]?.querySelector("[name=initiative]"); input?.focus(); input?.select(); },
-            close: () => resolve(undefined),
-        }).render(true);
+    const value = await foundry.applications.api.DialogV2.prompt({
+        window: { title: `Initiative — ${combatant.name}` },
+        content: `<div class="form-group"><label>Initiative</label><div class="form-fields"><input type="number" name="initiative" step="any" value="${current ?? ""}" autofocus></div></div>`,
+        ok: { label: "Set", icon: "fas fa-check", callback: (_event, button) => {
+                const raw = button.form.elements.initiative.value.trim();
+                return raw === "" ? "clear" : Number(raw);
+            } },
+        buttons: [{ action: "cancel", label: "Cancel", icon: "fas fa-times" }],
+        rejectClose: false,
+        render: (_event, dialog) => { const input = (dialog.element ?? dialog).querySelector("[name=initiative]"); input?.focus(); input?.select(); },
     });
-    if (value === undefined)
+    if (value === null || value === undefined || value === "cancel")
         return;
-    if (value !== null && !Number.isFinite(value))
+    if (value !== "clear" && !Number.isFinite(value))
         return void ui.notifications.warn("Please enter a number.");
-    await combatant.update({ initiative: value });
+    await combatant.update({ initiative: value === "clear" ? null : value });
 }
 export function leaveBarFlyout() { if (!controlsOpen)
     closeBarFlyout(); }
-/** Reuse the configured native tracker's encounter-wide initiative actions. */
-export async function showBarInitiative(root, round) {
+/** Encounter-wide initiative actions (the GM's buttons of Foundry's tracker) at the round counter. */
+export function showBarInitiative(root, round) {
     const combat = barCombat();
-    if (!game.user?.isGM || !combat || !ui.combat || panel?.classList.contains("dx-bar-initiative"))
+    if (!game.user?.isGM || !combat || panel?.classList.contains("dx-bar-initiative"))
         return;
     const flyout = createPanel(root, round);
     controlsOpen = true;
     flyout.classList.add("dx-bar-initiative");
     flyout.setAttribute("aria-label", "Initiative controls");
-    const tracker = Object.assign(Object.create(ui.combat), { viewed: combat });
-    const current = revision;
-    const html = await renderTemplate(tracker.template, await tracker.getData());
-    if (current !== revision || !root.isConnected)
-        return;
-    const template = document.createElement("template");
-    template.innerHTML = html;
-    for (const [action, label] of [["rollAll", "Roll Initiative All"], ["rollNPC", "Roll Initiative NPC"], ["resetAll", "Reset Initiative"]]) {
+    for (const [label, icon, run] of [
+        ["Roll Initiative All", "fa-users", () => combat.rollAll()],
+        ["Roll Initiative NPC", "fa-users-cog", () => combat.rollNPC()],
+        ["Reset Initiative", "fa-undo", () => combat.resetAll()],
+    ]) {
         const control = document.createElement("button");
         control.type = "button";
-        const native = template.content.querySelector(`.combat-control[data-control="${action}"]`);
-        if (!native)
-            continue;
         control.className = "combat-control";
-        control.dataset.control = action;
-        control.title = native.title || label;
+        control.title = label;
         control.setAttribute("aria-label", label);
-        for (const child of Array.from(native.childNodes))
-            control.append(child.cloneNode(true));
+        control.innerHTML = `<i class="fas ${icon}" aria-hidden="true"></i>`;
         control.addEventListener("click", event => {
             event.preventDefault();
             event.stopPropagation();
             if (!game.user?.isGM || barCombat()?.id !== combat.id)
                 return;
-            void tracker._onCombatControl(event).catch(error => ui.notifications.error(String(error)));
             closeBarFlyout();
+            void run().catch(error => ui.notifications.error(String(error)));
         });
         flyout.append(control);
-    }
-    if (!flyout.children.length) {
-        closeBarFlyout();
-        return;
     }
     flyout.addEventListener("pointerleave", () => closeBarFlyout());
 }

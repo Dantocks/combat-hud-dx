@@ -18,12 +18,13 @@
   - Ordnerfilter mit Mehrfachauswahl, kombinierbar mit „All scenes“.
   - Ein Schloss zum freien Verschieben der Szenenkarten per Drag.
 - Am Spieltisch: übersichtlichere Kämpfe in Cyberpunk RED, auch mit Black ICE und Demons aus dem NET-Modul, und eine aufgeräumte Szenenleiste für den GM.
+- **Lineal (ab v2.0.0):** Farben für Walk und Run auf Foundrys eigenem Token-Lineal.
 
 ## 2. Aufbau
 - `module.json`: Manifest.
   - `requires`: `pneuma-combattools`.
   - System: `cyberpunk-red-core`.
-  - Foundry minimum und maximum 12.
+  - Foundry minimum und maximum 13, Combat Tools mindestens 2.0.0.
   - GitHub-URLs (siehe 7.).
 - `scripts/main.js`:
   - Einstieg und Changelog im Kopfkommentar.
@@ -43,6 +44,7 @@
 - `scripts/readouts.js`: Readouts-Panel unter oder über dem Biomonitor. Es verändert den Biomonitor selbst nie.
 - `scripts/hud-compat.js`: entfernt Duplikate in `.pneuma-combat-column` des Token HUD.
 - `scripts/scene-nav.js`: Ordnerfilter, Schloss und Drag für die Szenen-Navigation (GM).
+- `scripts/token-ruler.js`: Option „Movement colours on the token ruler“ (`tokenRulerColors`). Leitet in `setup` von `CONFIG.Token.rulerClass` ab. Grün bis Walk, Orange bis Run (2 × Walk), danach Rot. Nur Farben, blockiert nie.
 - `scripts/shared.js` (escapeHTML, `primaryGM`), `scripts/socket-health.js` (prüft den Socket der Combat Tools), `scripts/update-path.js` (prüft, ob ein Update einen Pfad berührt).
   - `combat-bar.js` hat eine eigene, zweite Kopie von `primaryGM`.
 - `styles/combat-hud-dx.css`.
@@ -69,9 +71,11 @@
   - Das erste breite Dropdown kostete Platz in der Leiste. Jetzt ist es ein kleiner Icon-Button unter dem Ein-/Ausklapp-Pfeil, darunter das Schloss.
   - **Reihenfolge:** Foundrys Navigationsreihenfolge (`navOrder`), nicht die des Szenen-Tabs. Mit der Tab-Reihenfolge sprang z. B. „Home“ nach rechts. Die aktive bzw. angesehene Szene bestimmt den Platz nicht mit, sonst tauschten Karten beim Anklicken die Plätze.
   - **Drag:** Eigenes Pointer-Drag (Schloss offen) ersetzt Foundrys HTML-Drag. Foundry kann Szenen ohne „Show in Navigation“ nicht sortieren. Per Hand platzierte Szenen bekommen das Scene-Flag `navPlaced`.
-  - **Start:** Der Getter `SceneNavigation.prototype.scenes` wird schon in `init` gepatcht. Nach `ready` wird mehrfach neu gezeichnet, weil Foundry ein `render()` verwirft, solange es selbst zeichnet. Sonst fehlten die Ordnerszenen nach dem Start.
+  - **V13:** Gepatcht wird `_prepareContext` von `CONFIG.ui.nav`. Die Ordnerszenen füllen die untere Liste (`#scene-navigation-inactive`), die obere (aktive und angesehene Szenen) bleibt Foundrys. Das mehrfache Neuzeichnen aus V12 ist entfallen. Drag geht senkrecht und nur in der unteren Liste.
   - **„All scenes“** ist mit Ordnern kombinierbar. Ohne Ordner bleibt es immer an. Wird der letzte Ordner abgewählt, schaltet es sich wieder ein.
   - Spieler sind nicht betroffen.
+- **V13 (v2.0.0):** Eigene Hauptversion nur für V13. Der V12-Stand liegt im Branch `foundry-v12` (v1.0.39).
+- **Drag Ruler:** Foundry V13 hat das Lineal beim Token-Ziehen schon im Kern. dX baut deshalb kein eigenes, sondern färbt nur. Der schon verbrauchte Weg kommt aus `flags.pneuma-combattools.movement.onFoot`.
 
 ## 4. Daten
 - **Client-Settings:**
@@ -80,6 +84,8 @@
   - Biomonitor: `biomonitorLayout`, `biomonitorSavedLayout`.
   - Szenen-Navigation: `sceneNavFolders` (JSON-Liste von Ordner-IDs), `sceneNavAll`, `sceneNavLocked`.
   - Sonstiges: `migrated`.
+- **User-Setting (V13-Scope `user`):** `tokenRulerColors`.
+  - Die Combat Tools 2.0 nutzen diesen Scope auch. Änderungen melden dort die Hooks `createSetting` und `updateSetting`, nicht `clientSettingChanged`.
 - **World-Settings:**
   - Allgemein: `hidePCTBar`, `noHUDAnimations`, `gmHUDAnimations`, `biomonitorNeedsToken`, `migratedWorld`.
   - Bar: `combatBarSharedLayout`, `combatBarShareLayout`.
@@ -97,9 +103,10 @@
 - **Eigene Datensätze:** keine. Neue Einträge sind z. B. neue Tönungsvorlagen in `TINT_PRESETS` und `TINT_DEFAULTS` (combat-bar.js).
 
 ## 5. Kompatibilität
-- Nur Foundry VTT V12 (minimum und maximum 12, verified 12.343). System `cyberpunk-red-core`.
+- Nur Foundry VTT V13 (minimum und maximum 13, verified 13.351). Für V12: v1.0.39, Branch `foundry-v12`. System `cyberpunk-red-core`.
 - **Pflicht:** Pneuma's Combat Tools (`pneuma-combattools`, Original von GMPneuma). Ohne aktive Combat Tools registriert dX nichts und zeigt nur eine dauerhafte Fehlermeldung (`main.js`, `init`).
-  - Zuletzt installiert und damit im Einsatz: Combat Tools **1.0.6** (Stand 05.12.2026).
+  - Ab v2.0.0: Combat Tools **2.0.x**. Für V12 galt 1.0.6.
+  - Optional: Pneuma's Visual Tools 2.0.x (`#pvt-bottom-dock`, Hook `pvtBottomDockChanged`).
   - Das Add-on hängt an deren DOM:
   - `#pneuma-eye-hud` (Biomonitor)
   - `#pneuma-eye-attachments` (Bereich darunter)
@@ -107,8 +114,10 @@
   - an Settings, Flags und Socket der Combat Tools
 - Verwendete Foundry-APIs:
   - Hooks `init`, `ready`, `canvasReady`, `canvasTearDown`, `controlToken`, `refreshToken`, `updateToken`, `updateCombat`, `updateCombatant`, `updateSetting`, `clientSettingChanged`, `renderTokenHUD`, `renderSettingsConfig`, `renderSceneNavigation`, `renderHotbar`.
-  - Dazu Hook-Schleifen: `combat-bar.js` (u. a. `renderPlayerList`, `renderSceneControls`, `renderSidebar`, `collapseSidebar`, `renderCombatTracker`, `create/deleteToken`, `updateActor`, `updateUser`, `userConnected`, `create/deleteCombat`, `create/deleteCombatant`), `main.js` (`controlToken`, `canvasReady`, `deleteToken`), `readouts.js` und `scene-nav.js`.
-  - Prototyp-Patch an `CONFIG.ui.nav` (`SceneNavigation`).
+  - Dazu Hook-Schleifen: `combat-bar.js` (u. a. `renderPlayers`, `renderSceneControls`, `renderSidebar`, `collapseSidebar`, `renderCombatTracker`, `create/deleteToken`, `updateActor`, `updateUser`, `userConnected`, `create/deleteCombat`, `create/deleteCombatant`), `main.js` (`controlToken`, `canvasReady`, `deleteToken`), `readouts.js` und `scene-nav.js`.
+  - Prototyp-Patch an `CONFIG.ui.nav` (`SceneNavigation._prepareContext`).
+  - ApplicationV2 (Einstellungsfenster), DialogV2 (Initiative), `_onCombatantControl` des Combat Trackers, `CONFIG.Token.rulerClass`.
+  - V13-Hooks übergeben HTMLElements, kein jQuery. `html[0]` ist bei Formularen das erste Eingabefeld und darf nicht benutzt werden.
   - `Scene.updateDocuments` (`navOrder`).
   - `game.socket` über den Kanal der Combat Tools.
 
@@ -141,16 +150,15 @@
 
 ## 8. Bekannte Probleme und offene Ideen
 - Szenen-Navigation (Ordnerfilter, Schloss, Drag) ist nur mit nachgebauten Testumgebungen geprüft, nicht systematisch in echtem Foundry.
-- Das mehrfache Neuzeichnen nach dem Start ist ein Workaround mit Zeitverzögerungen (`setTimeout`).
 - Alles hängt an DOM und Klassennamen der Combat Tools. Ein Update der Combat Tools kann Biomonitor-Layout, Readouts und HUD-Aufräumen brechen.
 - Szenen aus gewählten Ordnern erscheinen auch ohne „Show in Navigation“. Das ist gewollt.
-- Die `description` in `module.json` erwähnt Biomonitor-Layout und Szenen-Navigation noch nicht.
 - Offene Ideen: [unklar – bitte prüfen].
 
 ## 9. Testen
-- Syntax: `node --check` für jede Datei in `scripts/`. Node.js ist auf dem Desktop-PC derzeit **nicht installiert** (Stand 05.12.2026), der Check läuft also erst nach einer Installation.
+- Syntax: `node --check` für jede Datei in `scripts/`, dafür als `.mjs` kopieren (sonst meldet Node fälschlich Fehler bei `import`/`export`). Node.js ist auf dem Desktop-PC **nicht installiert**. Ersatz: die Foundry-Exe mit `ELECTRON_RUN_AS_NODE=1` als Node benutzen. **Nie ohne diese Variable starten**, sonst öffnet sich ein zweites Foundry.
 - **Foundry-Data-Ordner auf dem Desktop-PC:** nicht der Standard unter `%LOCALAPPDATA%`, sondern laut `Config\options.json` `E:\FoundryVTTBackup\ubuntu\foundryuserdata\Data`. Das Modul liegt dort unter `Data\modules\pneuma-combat-hud-dx`.
 - Bisher gab es Browser-Tests mit Playwright gegen nachgebaute Seiten, z. B. Szenenleiste und Biomonitor. Sie lagen nur in Claudes Arbeitsordner und sind nicht Teil des Repos.
+- v2.0.0 wurde mit Foundrys echtem V13-Client (13.351), dem CPR-System und den Combat Tools geprüft, aber mit erfundener Welt und ohne echten Server. Ein Test im echten Foundry steht noch aus.
 - In echtem Foundry:
   1. Zip auf dem Desktop-PC in `Data/modules/pneuma-combat-hud-dx/` entpacken. Pneuma's Combat Tools muss aktiv sein.
   2. Foundry neu laden.
