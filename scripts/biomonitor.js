@@ -121,7 +121,7 @@ function sync() {
             b.addEventListener("click", (event) => { event.preventDefault(); event.stopPropagation(); void run(); });
             return b;
         };
-        tools.append(button("save", "fa-floppy-disk", saveSlot), button("load", "fa-arrow-rotate-left", loadSlot), button("centre", "fa-align-center", centreOnMacros));
+        tools.append(button("save", "fa-floppy-disk", saveSlot), button("load", "fa-arrow-rotate-left", loadSlot), button("centre", "fa-arrows-left-right-to-line", centreOnMacros));
         frame.append(tools);
     }
     const slot = savedSlot();

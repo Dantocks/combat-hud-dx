@@ -224,11 +224,13 @@ body.dx-bio-dragging #dx-bio-frame .dx-bio-corner { visibility: visible; }
 /* v1.0.29: defeated – no damage tint, only the grey portrait */
 #dx-combat-bar .combatant.defeated .dx-bar-token.dx-damage-tint::after { display: none; }
 
-/* v1.0.31: scene navigation – folder button and lock (GM); v2.0.0: at the right of V13's scene column, below its arrow */
-#scene-navigation .dx-nav-folders,#scene-navigation .dx-nav-lock{position:absolute;right:0;top:32px;display:flex;align-items:center;justify-content:center;
+/* v1.0.31: scene navigation – folder button and lock (GM); v2.0.3: in one row to the right of V13's arrow (no arrow: the first one takes its place) */
+#scene-navigation .dx-nav-folders,#scene-navigation .dx-nav-lock{position:absolute;right:-28px;top:4px;display:flex;align-items:center;justify-content:center;
   width:24px;min-width:0;height:24px;min-height:0;margin:0;padding:0;font-size:var(--font-size-12,12px);line-height:1;pointer-events:all;cursor:pointer}
-#scene-navigation .dx-nav-lock{top:60px}
-#scene-navigation .dx-nav-lock.dx-first{top:32px}
+#scene-navigation .dx-nav-lock{right:-56px}
+#scene-navigation .dx-nav-lock.dx-first{right:-28px}
+#scene-navigation:not(:has(#scene-navigation-expand)) .dx-nav-folders,#scene-navigation:not(:has(#scene-navigation-expand)) .dx-nav-lock.dx-first{right:0}
+#scene-navigation:not(:has(#scene-navigation-expand)) .dx-nav-lock:not(.dx-first){right:-28px}
 #scene-navigation .dx-nav-folders.dx-active,#scene-navigation .dx-nav-lock.dx-open{color:#ff6400;border-color:#ff6400;box-shadow:0 0 8px #ff6400}
 #scene-navigation .dx-nav-folders i,#scene-navigation .dx-nav-lock i{margin:0}
 #scene-navigation .dx-nav-folders .dx-nav-badge{position:absolute;right:-6px;bottom:-5px;min-width:13px;height:13px;padding:0 2px;border-radius:7px;

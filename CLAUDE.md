@@ -69,7 +69,7 @@
 - **Animationen:** Die Vollbild-HUD-Animationen der Combat Tools sind für alle standardmäßig aus.
 - **Szenen-Navigation:**
   - Zuerst geplant: Abenteuer aus dem Makro „Scenes and Progress Tracker“ mit Szenenordnern verknüpfen. Das wurde als zu kompliziert verworfen. Jetzt ist es eine reine Ordnerauswahl ohne Tracker.
-  - Das erste breite Dropdown kostete Platz in der Leiste. Jetzt ist es ein kleiner Icon-Button unter dem Ein-/Ausklapp-Pfeil, darunter das Schloss.
+  - Das erste breite Dropdown kostete Platz in der Leiste. Jetzt ist es ein kleiner Icon-Button. Ab v2.0.3 stehen Pfeil, Ordner-Button und Schloss nebeneinander.
   - **Reihenfolge:** Foundrys Navigationsreihenfolge (`navOrder`), nicht die des Szenen-Tabs. Mit der Tab-Reihenfolge sprang z. B. „Home“ nach rechts. Die aktive bzw. angesehene Szene bestimmt den Platz nicht mit, sonst tauschten Karten beim Anklicken die Plätze.
   - **Drag:** Eigenes Pointer-Drag (Schloss offen) ersetzt Foundrys HTML-Drag. Foundry kann Szenen ohne „Show in Navigation“ nicht sortieren. Per Hand platzierte Szenen bekommen das Scene-Flag `navPlaced`.
   - **V13:** Gepatcht wird `_prepareContext` von `CONFIG.ui.nav`. Die Ordnerszenen füllen die untere Liste (`#scene-navigation-inactive`), die obere (aktive und angesehene Szenen) bleibt Foundrys. Das mehrfache Neuzeichnen aus V12 ist entfallen. Drag geht senkrecht und nur in der unteren Liste.

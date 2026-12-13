@@ -674,7 +674,7 @@ function render() {
         const load = icon(button("", saved ? `Back to the saved position & size (${saved.size} px)` : "No position & size saved yet", "load-layout"), "fa-arrow-rotate-left");
         load.disabled = !saved;
         toolbar.append(load);
-        const centre = icon(button("", "Centre horizontally on the macro bar", "centre-bar"), "fa-align-center");
+        const centre = icon(button("", "Centre horizontally on the macro bar", "centre-bar"), "fa-arrows-left-right-to-line");
         centre.setAttribute("aria-pressed", String(centred()));
         toolbar.append(centre);
     }
