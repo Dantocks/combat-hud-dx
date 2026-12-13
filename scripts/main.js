@@ -1,10 +1,12 @@
-// Combat HUD dX v2.0.3
+// Combat HUD dX v2.1.0
 // An unofficial add-on for Pneuma's Combat Tools: a reworked combat bar, running next to the original
 // Pneuma's Combat Tools (required). Combat Tools keeps the movement rules, End Turn handling, the Players list and
 // its Biomonitor; this module adds the combat bar and a Readouts line at the Biomonitor (Armor, Luck).
 // Based on Pneuma's Combat Tools by GMPneuma – unofficial content under the R. Talsorian Games Homebrew Content Policy.
 //
 // Changelog
+//  v2.1.0: close windows for the players (GM): "Close for players" in the header menu of images and journals, "Close all
+//          for players" in the Journal sidebar; character sheets, dialogs and pages being edited stay open.
 //  v2.0.3: new icon for "Centre horizontally on the macro bar" (arrows between two lines); scene navigation:
 //          the folder button and the lock are in one row with Foundry's arrow.
 //  v2.0.2: combat bar and Biomonitor: button "Centre horizontally on the macro bar" (stays centred until it is dragged);
@@ -74,6 +76,7 @@ import { registerHudCompat } from "./hud-compat.js";
 import { registerSceneNav } from "./scene-nav.js";
 import { registerCombatBarDesign } from "./combat-bar-design.js";
 import { registerTokenRuler } from "./token-ruler.js";
+import { registerCloseForPlayers } from "./close-for-players.js";
 const MODULE = "pneuma-combat-hud-dx";
 const PCT = "pneuma-combattools";
 const pctActive = () => !!game.modules?.get(PCT)?.active;
@@ -108,6 +111,7 @@ Hooks.once("init", () => {
     registerHudCompat();
     registerSceneNav();
     registerTokenRuler();
+    registerCloseForPlayers();
     // Combat Tools' Biomonitor only while a token is selected (otherwise it shows the assigned character all the time)
     game.settings.register(MODULE, "biomonitorNeedsToken", {
         name: "Biomonitor only with a selected token", hint: "Hide the Biomonitor of Pneuma's Combat Tools (and the Readouts below it) while no token is selected on the map. Select a token and it is there again.",

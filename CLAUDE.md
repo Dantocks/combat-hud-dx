@@ -45,6 +45,7 @@
 - `scripts/hud-compat.js`: entfernt Duplikate in `.pneuma-combat-column` des Token HUD.
 - `scripts/scene-nav.js`: Ordnerfilter, Schloss und Drag für die Szenen-Navigation (GM).
 - `scripts/token-ruler.js`: Option „Movement colours on the token ruler“ (`tokenRulerColors`). Leitet in `setup` von `CONFIG.Token.rulerClass` ab. Grün bis Walk, Orange bis Run (2 × Walk), danach Rot. Nur Farben, blockiert nie.
+- `scripts/close-for-players.js`: „Close for players“ (GM) im Fenstermenü von Bildern und Journalen, „Close all for players“ in der Journal-Seitenleiste. Läuft über Foundrys User Queries (`CONFIG.queries`, Recht `QUERY_USER`), deshalb weiter kein eigener Socket. Charakterbögen, Dialoge und Seiten in Bearbeitung bleiben offen.
 - `scripts/shared.js` (escapeHTML, `primaryGM`, `macroBarCentre`), `scripts/socket-health.js` (prüft den Socket der Combat Tools), `scripts/update-path.js` (prüft, ob ein Update einen Pfad berührt).
   - `combat-bar.js` hat eine eigene, zweite Kopie von `primaryGM`.
 - `styles/combat-hud-dx.css`.
