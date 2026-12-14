@@ -1,10 +1,17 @@
-// Combat HUD dX v2.3.1
+// Combat HUD dX v2.4.0
 // An unofficial add-on for Pneuma's Combat Tools: a reworked combat bar, running next to the original
 // Pneuma's Combat Tools (required). Combat Tools keeps the movement rules, End Turn handling, the Players list and
 // its Biomonitor; this module adds the combat bar and a Readouts line at the Biomonitor (Armor, Luck).
 // Based on Pneuma's Combat Tools by GMPneuma – unofficial content under the R. Talsorian Games Homebrew Content Policy.
 //
 // Changelog
+//  v2.4.0: setting "Status icons per column on tokens" (GM, for everyone): 5 (Foundry's size), 4, 3 or 2 – the fewer, the larger.
+//          "Icon Bar position" only moves the icons above or below the portraits, the combat bar stays where it is. It no
+//          longer docks at the top of the screen (drag it there instead) and a freely placed bar stays free.
+//          Fix: the Readouts switch to the hovered token together with the Biomonitor (players: only for their own characters).
+//  v2.3.3: Readouts: Luck comes right after Armor, the effects button (GM) sits at the right end.
+//  v2.3.2: setting "Icon Bar position": the names Top and Bottom were swapped – they now say where the icons sit (above or
+//          below the portraits). Nothing moves, only the names changed.
 //  v2.3.1: Fix: the Biomonitor no longer shows up for a moment while the world or another scene loads ("Biomonitor only
 //          with a selected token").
 //  v2.3.0: chat popups while the chat sidebar is closed (GM, for everyone): how long they stay, how many (1–4), or until dismissed.
@@ -89,6 +96,7 @@ import { registerCloseForPlayers } from "./close-for-players.js";
 import { registerWindowButtons } from "./window-buttons.js";
 import { registerWeather } from "./weather.js";
 import { registerChatCards } from "./chat-cards.js";
+import { registerStatusIcons } from "./status-icons.js";
 const MODULE = "pneuma-combat-hud-dx";
 const PCT = "pneuma-combattools";
 const pctActive = () => !!game.modules?.get(PCT)?.active;
@@ -127,6 +135,7 @@ Hooks.once("init", () => {
     registerWindowButtons();
     registerWeather();
     registerChatCards();
+    registerStatusIcons();
     // Combat Tools' Biomonitor only while a token is selected (otherwise it shows the assigned character all the time)
     game.settings.register(MODULE, "biomonitorNeedsToken", {
         name: "Biomonitor only with a selected token", hint: "Hide the Biomonitor of Pneuma's Combat Tools (and the Readouts below it) while no token is selected on the map. Select a token and it is there again.",

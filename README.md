@@ -1,4 +1,4 @@
-# Combat HUD dX v2.3.1
+# Combat HUD dX v2.4.0
 
 An **unofficial add-on** for **[Pneuma's Combat Tools](https://github.com/GMPneuma/PneumaCombatTools)** (required): a combat bar and a Readouts line at the Biomonitor of Combat Tools.
 
@@ -16,7 +16,7 @@ The combat bar stays **inactive until you toggle tokens into combat** on the map
 
 ## Features
 
-- **Combat bar**: 9:16 portraits at the top or bottom of the screen, **movable by dragging any free spot**, **resizable at its corners by every user for himself** (portraits 64–256 px), **save position & size** and jump back to them with one click, initiative badges, Roll All / Roll NPCs, manual initiative, End Turn, movement modes, one shared layout set by the GM
+- **Combat bar**: 9:16 portraits above the macro bar, icons above or below the portraits ("Icon Bar position"), **movable by dragging any free spot**, **resizable at its corners by every user for himself** (portraits 64–256 px), **save position & size** and jump back to them with one click, initiative badges, Roll All / Roll NPCs, manual initiative, End Turn, movement modes, one shared layout set by the GM
 - **Right-click a portrait** (GM): besides Foundry's own controls and "Enter initiative", **Remove combatant** takes it out of the combat (like switching "Toggle Combat State" off); **Toggle visibility** also hides / shows the token on the map (option in "Configure Combat Bar", on by default)
 - **Combat bar designs** (GM, in "Configure Combat Bar"): **Default**, **Biomonitor** (the look of Combat Tools' Biomonitor) or **Custom** – own colours for the background, the portrait frames, the active combatant and the end of round line, plus the width of the active frame and of the line
 - **Red damage tint** (option): portraits fill with colour from the bottom up as HP / REZ go down (colour for characters and for Black ICE / Demons in the settings: Red, Green, Blue, Purple, Turquoise, Orange, Pink or an own colour code) – the GM sees it for everybody, players for their own characters
@@ -33,6 +33,7 @@ The combat bar stays **inactive until you toggle tokens into combat** on the map
 - **Close windows for the players** (GM): the counterpart to Foundry's "Show Players" – **Close for players** in the header menu (⋮) of an image or journal window closes just this one for every connected player, **Close all for players** in the Journal sidebar closes all their images and journals. Character sheets, dialogs and journal pages being edited stay open. Players need this version loaded
 - **Weather Effect** (GM, Token HUD): put one of the Night City Weather items on **all selected tokens**, switch to another or remove it again. Uses the items in your world folder "Weather Effects", else the compendium of the Cyberpunk RED DLC module (optional; without it the button is not shown)
 - **Chat popups** (set by the GM for everyone): set how long new chat messages stay on screen while the chat sidebar is closed (2–60 seconds, Foundry: 5) and how many are shown at once (1–4 or no limit), or keep them until you dismiss them
+- **Status icons per column on tokens** (set by the GM for everyone): 5 (Foundry's own size), 4, 3 or 2 status effect icons below each other on a normal token – the fewer, the larger
 - **Window buttons** (per user, "Configure window buttons" in the module settings): choose for every function of a window (Configure Sheet, Show Players, Close for players, Copy UUID, PopOut …) whether it is a button in the **title bar** or an entry in the **⋮ menu**. Applies to all windows of the new V13 kind; Close always stays in the title bar. Functions of other modules can be removed from the list again (bin)
 - **Scene navigation by folder** (GM, option): a small folder button next to Foundry's scene list, to the right of its toggle – "All scenes" (Show in Navigation) and / or one or more folders of the Scenes tab (ticked in a list that stays open); the navigation then shows only their scenes (sub-folders too); active and viewed scenes stay in Foundry's upper list
 - **Scene card lock** (GM): a lock next to the folder button – open, drag the cards of the lower scene list up and down to any place (also scenes from the folders that are not in the navigation); closed, nothing moves

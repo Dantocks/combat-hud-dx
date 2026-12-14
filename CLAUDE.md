@@ -8,7 +8,7 @@
   - Vorbereitete Encounter.
   - Rote Schadens-Tönung von unten, je nach HP bzw. REZ. Besiegte Combatants werden grau.
   - Geteiltes Layout des GMs.
-- **Readouts** unter dem Biomonitor der Combat Tools: Armor (Head, Body, Shield) und Luck, dazu ein Effects-Dropdown.
+- **Readouts** unter dem Biomonitor der Combat Tools: Armor (Head, Body, Shield), direkt daneben Luck, ganz rechts ein Effects-Dropdown (nur GM).
 - **Biomonitor der Combat Tools:**
   - pro Nutzer verschiebbar und skalierbar (50–120 %)
   - mit Speichern und Laden der Position
@@ -41,7 +41,7 @@
 - `scripts/combat-bar-settings.js` und `scripts/settings-ui.js`: Fenster „Configure Combat Bar“ in Foundrys eigenem Einstellungs-Markup. `templates/combat-bar-settings.hbs` gehört dazu.
 - `scripts/encounter.js`: Encounter der aktuellen Szene. Liest Flags der Combat Tools, z. B. `flags.pneuma-combattools.evasionEpoch`.
 - `scripts/biomonitor.js`: Layout des Biomonitors (Drag, Ecken, Speichern und Laden, auf dem Bildschirm halten).
-- `scripts/readouts.js`: Readouts-Panel unter oder über dem Biomonitor. Es verändert den Biomonitor selbst nie.
+- `scripts/readouts.js`: Readouts-Panel unter oder über dem Biomonitor. Es verändert den Biomonitor selbst nie. Es zeigt dieselbe Figur wie der Biomonitor, auch beim Hovern (`hasBiomonitor` aus `eye-hud.js` der Combat Tools, v2.4.0). Über fremden Figuren ist es bei Spielern ausgeblendet, damit sie keine fremden Werte sehen.
 - `scripts/hud-compat.js`: entfernt Duplikate in `.pneuma-combat-column` des Token HUD.
 - `scripts/scene-nav.js`: Ordnerfilter, Schloss und Drag für die Szenen-Navigation (GM).
 - `scripts/token-ruler.js`: Option „Movement colours on the token ruler“ (`tokenRulerColors`). Leitet in `setup` von `CONFIG.Token.rulerClass` ab. Grün bis Walk, Orange bis Run (2 × Walk), danach Rot. Nur Farben, blockiert nie.
@@ -49,6 +49,7 @@
 - `scripts/window-buttons.js` und `templates/window-buttons.hbs`: „Configure window buttons“, je Funktion Titelleiste, ⋮-Menü oder Default. Die Originale bleiben im DOM und werden nur versteckt (`dx-wb-off`), ein Stellvertreter (`dx-wb`) klickt sie an. Nur ApplicationV2-Fenster. Die Visual Tools holen bei Actor-Sheets selbst alle Menüpunkte in die Leiste (`.pvt-actor-header-action`), das gilt als Default. Gefundene Funktionen anderer Module lassen sich per Papierkorb aus der Liste nehmen. Gleiche Funktionen mit verschiedenen Aktionsnamen stehen in `SAME` (NC Atlas Map und NET-Modul nutzen seit 13.12.2026 `dxCloseForPlayers` wie dX, vorher `closePlayers`).
 - `scripts/weather.js`: „Weather Effect“ im Token HUD (GM), setzt ein Wetter-Item auf alle ausgewählten Tokens, immer nur eins. Quelle: Weltordner „Weather Effects“, sonst importierte Items, sonst Kompendium `cyberpunk-red-dlc.dlc_weather-effects`. Das System führt Wetter als `criticalInjury`, echte Verletzungen bleiben unberührt. Die Liste nutzt absichtlich nicht Foundrys `togglePalette`, das beim Neuzeichnen ohne unseren Knopf abstürzen würde.
 - `scripts/chat-cards.js`: Anzeigedauer und Anzahl (1–4) der Chat-Karten bei eingefahrener Leiste. Setzt `NOTIFY_DURATION` an der Klasse von `ui.chat`, erst ab `ready`, weil Foundry beim Erzeugen einen Timer mit dem Originalwert anlegt. Mit Standardwerten bleibt alles wie bei Foundry.
+- `scripts/status-icons.js`: Größe der Status-Icons auf den Tokens (`statusIconsPerColumn`: 5, 4, 3 oder 2 pro Spalte auf einem Token von einem Feld). Ordnet sie im Hook `refreshToken` nach Foundry neu an, ersetzt keine Foundry-Funktion. Bei 5 (Foundrys Größe) passiert nichts. Die graue Farbe der Icons kommt von den Combat Tools („Status effects“, „Default icon color“).
 - `scripts/shared.js` (escapeHTML, `primaryGM`, `macroBarCentre`), `scripts/socket-health.js` (prüft den Socket der Combat Tools), `scripts/update-path.js` (prüft, ob ein Update einen Pfad berührt).
   - `combat-bar.js` hat eine eigene, zweite Kopie von `primaryGM`.
 - `styles/combat-hud-dx.css`.
@@ -67,7 +68,8 @@
 - **End Turn** geht über den Socket-Kanal der Combat Tools (`module.pneuma-combattools`). Das Manifest von dX hat deshalb keinen eigenen Socket.
 - **Geteiltes Layout:** Das Layout der Bar teilt der GM für alle (`combatBarShareLayout`, `combatBarSharedLayout`). Die Portrait-Größe ist pro Client und nicht Teil des geteilten Layouts, damit Spieler selbst skalieren können.
 - **Bedienung der Bar:** Kein Drag-Button, die Bar bewegt sich von jeder freien Stelle aus. Statt „Back to the centre“ gibt es „Save position & size“ und „Back to the saved position & size“.
-- **Zentrieren (v2.0.2):** Button an Bar und Biomonitor, Mitte der Makro-Slots (`macroBarCentre` in `shared.js`). Gespeichert als `centre: true` in `combatBarFreePosition` bzw. `biomonitorLayout`, Verschieben hebt es auf. Eine angedockte Bar bleibt dabei angedockt. „Icon Bar position“ neu wählen dockt eine freie Bar wieder an.
+- **Zentrieren (v2.0.2):** Button an Bar und Biomonitor, Mitte der Makro-Slots (`macroBarCentre` in `shared.js`). Gespeichert als `centre: true` in `combatBarFreePosition` bzw. `biomonitorLayout`, Verschieben hebt es auf. Eine angedockte Bar bleibt dabei angedockt.
+- **Icon Bar position (v2.4.0):** `combatBarDock` sagt nur noch, ob die Icons über oder unter den Portraits sitzen, die Bar bewegt sich dabei nicht. Andocken geht nur noch unten über der Makroleiste. Die Beschriftung ist **absichtlich umgekehrt** zum Wert: `bottom` heißt „Top“ (Icons über den Portraits), `top` heißt „Bottom“. Aufklappfenster der Bar öffnen je nach Bildschirmhälfte nach oben oder unten.
 - **Biomonitor ohne Token:** wird mit `visibility` versteckt, nicht mit `display: none`. Sonst platzieren die Combat Tools ihn verzögert oder falsch. Zusätzlich wird ein Resize-Event ausgelöst. Versteckt wird schon in `setup` und bei `canvasTearDown`, weil die Combat Tools ihn mit Foundrys Oberfläche zeichnen, lange bevor die Szene geladen ist.
 - **Biomonitor-Layout:** Die Inline-Positionen der Combat Tools werden per Body-Klasse `dx-bio-custom` und CSS-Variablen (`--dx-bio-x/y/scale/w`, `--dx-att-y`) überschrieben. Der Biomonitor bleibt immer ganz auf dem Bildschirm. Ist unten kein Platz, rücken Name und Meldungen über ihn.
 - **Tönungsfarben:** String-Settings mit eigenem `<input type=color>`. Foundrys ColorField war unzuverlässig: Schwarz sprang auf den Standard zurück.
@@ -102,6 +104,7 @@
   - Readouts:
     - `readouts`: Readouts an oder aus.
     - je Zeile (`Armor`, `Luck`) `readout<Key>` (zeigen ja/nein) und `readout<Key>Style` (Balken, Zahl oder beides).
+  - Tokens: `statusIconsPerColumn` (5, 4, 3, 2, global).
   - Szenen-Navigation: `sceneNavByFolder`.
   - Chat-Karten: `chatCardSeconds`, `chatCardsCount`, `chatCardsKeep` (bewusst global, der GM stellt sie für alle ein).
 - **Settings der Combat Tools, die dX liest oder schreibt:** `combatBar`, `combatBarMovement`, `playersMode`, `eyeHUD`, `eyeHUDAnimateMessages`, `forcePlayerHUDAnimations` (alle unter `pneuma-combattools`).

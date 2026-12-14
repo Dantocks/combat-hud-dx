@@ -27,7 +27,8 @@ function createPanel(root, row, entry) {
     ownerActorUuid = (entry?.actor ?? entry?.combatant?.actor ?? entry?.token?.actor)?.uuid;
     // GM-Edit: centered horizontal bar – flyouts open away from the screen edge.
     panel.style.left = `${Math.max(0, Math.min(row.getBoundingClientRect().left - root.getBoundingClientRect().left, window.innerWidth - root.getBoundingClientRect().left - 270))}px`;
-    if (root.dataset.dock === "top") {
+    const bar = root.getBoundingClientRect();
+    if (bar.top + bar.height / 2 < window.innerHeight / 2) {
         panel.style.top = "calc(100% + 4px)";
         panel.style.bottom = "auto";
     }

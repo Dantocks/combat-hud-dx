@@ -21,7 +21,7 @@ export function barSetting(key) {
     }
     return game.settings.get(MODULE, key);
 }
-/** GM-Edit: only two positions remain; legacy values map onto them. */
+/** GM-Edit: only two positions remain; legacy values map onto them. v2.4.0: "top" = icons below the portraits, "bottom" = above. */
 export function barDock() {
     const value = String(barSetting("combatBarDock"));
     return value === "top" || value === "top-right" ? "top" : "bottom";

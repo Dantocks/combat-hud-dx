@@ -25,10 +25,26 @@ export function registerReadouts() {
     for (const hook of ["ready", "canvasReady", "controlToken", "updateActor", "updateToken", "updateItem", "createItem", "deleteItem",
         "createActiveEffect", "updateActiveEffect", "deleteActiveEffect", "createSetting", "updateSetting", "dxBiomonitorVisibility", "dxBiomonitorLayout"])
         Hooks.on(hook, redraw);
-    Hooks.on("canvasTearDown", () => panel?.remove());
+    Hooks.on("canvasTearDown", () => { hovered = undefined; panel?.remove(); });
+    // v2.4.0: the Biomonitor switches to the token under the mouse pointer – the Readouts go with it
+    Hooks.on("hoverToken", (token, entered) => {
+        if (entered)
+            hovered = token;
+        else if (hovered === token)
+            hovered = undefined;
+        schedule();
+    });
+    Hooks.once("ready", async () => {
+        try {
+            ({ hasBiomonitor } = await import(foundry.utils.getRoute(`modules/${PCT}/scripts/eye-hud.js`)));
+        }
+        catch (error) {
+            console.warn(MODULE, "Readouts: the Biomonitor rule of Combat Tools was not found", error);
+        }
+    });
     // the dropdown closes on a click anywhere else
-    window.addEventListener("pointerdown", (event) => { if (menuOpen && panel && !panel.contains(event.target)) {
-        menuOpen = false;
+    window.addEventListener("pointerdown", (event) => { if (menuFor && panel && !panel.contains(event.target)) {
+        menuFor = undefined;
         schedule();
     } });
     window.addEventListener("resize", redraw);
@@ -42,7 +58,16 @@ function schedule() {
             console.error(MODULE, "Readouts", error);
         } });
 }
-/** the character the Biomonitor shows (same choice as Combat Tools: one owned selected token, otherwise the own character) */
+let hovered; // token under the mouse pointer
+let hasBiomonitor; // function of Combat Tools: which hovered characters the Biomonitor switches to
+/** whom the Biomonitor shows right now: the hovered token, otherwise the character in focus (displayedActor of Combat Tools) */
+function displayedActor() {
+    const token = hovered;
+    if (token && !token.destroyed && token.isVisible && !token.isPreview && canvas.activeLayer === canvas.tokens && token.actor && hasBiomonitor?.(token.actor))
+        return token.actor.isOwner ? token.actor : undefined; // players never see Armor and Luck of somebody else
+    return actorInFocus();
+}
+/** the character in focus (same choice as Combat Tools: one owned selected token, otherwise the own character) */
 function actorInFocus() {
     const tokens = canvas.tokens?.controlled ?? [];
     if (tokens.length === 1 && tokens[0]?.actor?.isOwner)
@@ -70,7 +95,7 @@ function data(actor) {
     const lv = Number(luck?.value), lm = Number(luck?.max);
     return { armor, luck: Number.isFinite(lv) && Number.isFinite(lm) && lm > 0 ? { value: lv, max: lm } : undefined };
 }
-let menuOpen = false, menuActor;
+let menuFor; // uuid of the actor whose dropdown is open – hovering another token in between does not close it
 /** last removals (this session) – can be restored from the dropdown */
 const removed = [];
 function tokenOf(actor) {
@@ -99,14 +124,11 @@ const act = (icon, title, run, cls = "") => {
 };
 /** the "Effects" button with its dropdown – stays open while effects are removed one after another */
 function effectsMenu(actor, tokenDoc) {
-    if (menuActor !== actor.uuid) {
-        menuOpen = false;
-        menuActor = actor.uuid;
-    }
+    const menuOpen = menuFor === actor.uuid;
     const gm = !!game.user?.isGM;
     const entries = effectEntries(actor);
     const wrap = el("span", "dx-readout-effects");
-    const toggle = act(menuOpen ? "fa-caret-up" : "fa-caret-down", `Effects and critical injuries of ${actor.name}`, () => { menuOpen = !menuOpen; }, "dx-readout-effects-toggle");
+    const toggle = act(menuOpen ? "fa-caret-up" : "fa-caret-down", `Effects and critical injuries of ${actor.name}`, () => { menuFor = menuOpen ? undefined : actor.uuid; }, "dx-readout-effects-toggle");
     toggle.innerHTML = `<i class="fas fa-bolt"></i> ${entries.length} <i class="fas ${menuOpen ? "fa-caret-up" : "fa-caret-down"}"></i>`;
     toggle.classList.toggle("is-on", menuOpen);
     wrap.append(toggle);
@@ -228,7 +250,7 @@ function render() {
     const hud = document.getElementById("pneuma-eye-hud");
     let actor;
     try {
-        actor = setting("readouts") && hud && !hud.hidden && !hud.classList.contains("is-minimized") && game.settings.get(PCT, "eyeHUD") ? actorInFocus() : undefined;
+        actor = setting("readouts") && hud && !hud.hidden && !hud.classList.contains("is-minimized") && game.settings.get(PCT, "eyeHUD") ? displayedActor() : undefined;
     }
     catch {
         actor = undefined;
@@ -242,7 +264,7 @@ function render() {
     panel ??= el("section", "dx-readouts");
     panel.setAttribute("aria-label", `Readouts · ${actor.name}`);
     panel.replaceChildren();
-    // one line: Armor (Head · Body · Shield) and Luck
+    // one line: Armor (Head · Body · Shield), Luck, effects button
     const line = el("div", "dx-readout-line");
     if (setting("readoutArmor")) {
         const style = setting("readoutArmorStyle");
@@ -251,16 +273,15 @@ function render() {
         part.append(el("span", "dx-readout-label", "Armor"), ...(d.armor.length ? d.armor.map(a => meter(style, a.value, a.max, { short: a.short, title: `${a.title}: ${a.value}/${a.max} SP`, low: a.value < a.max })) : [el("span", "dx-readout-none", "—")]));
         line.append(part);
     }
-    // between Armor and Luck: the effects dropdown (status effects and critical injuries – remove / restore)
-    const tokenDoc = tokenOf(actor);
-    if (game.user?.isGM) // GM only
-        line.append(effectsMenu(actor, tokenDoc));
     if (setting("readoutLuck")) {
         const part = el("span", "dx-readout");
         part.title = "Luck points left / maximum";
         part.append(el("span", "dx-readout-label", "Luck"), d.luck ? meter(setting("readoutLuckStyle"), d.luck.value, d.luck.max, { low: d.luck.value < d.luck.max }) : el("span", "dx-readout-none", "—"));
         line.append(part);
     }
+    // at the right end (v2.3.3): the effects dropdown (status effects and critical injuries – remove / restore)
+    if (game.user?.isGM) // GM only
+        line.append(effectsMenu(actor, tokenOf(actor)));
     if (line.childElementCount)
         panel.append(line);
     if (!panel.childElementCount) {

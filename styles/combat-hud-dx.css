@@ -131,7 +131,7 @@
 /* v1.0.3 – Armor and Luck in one line */
 .dx-readouts .dx-readout-line { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; }
 .dx-readouts .dx-readout-line .dx-readout { display:inline-flex; justify-content:flex-start; align-items:center; gap:8px; }
-.dx-readouts .dx-readout-line { flex-wrap:nowrap; gap:12px; }
+.dx-readouts .dx-readout-line { flex-wrap:nowrap; justify-content:flex-start; gap:18px; }
 .dx-readouts .dx-readout-line .dx-readout { gap:6px; }
 .dx-readouts .dx-readout-line .dx-readout-meter { gap:4px; }
 .dx-readouts .dx-readout-line .dx-readout-bar { width:40px; }
@@ -141,10 +141,10 @@
 .dx-readouts .dx-readout-btn:disabled { opacity:.35; cursor:default; }
 .dx-readouts .dx-readout-btn.is-on { color:#ffa455; border-color:#ffa455; }
 /* v1.0.6 – effects dropdown */
-.dx-readouts .dx-readout-effects { position:relative; display:inline-flex; flex:none; }
+.dx-readouts .dx-readout-effects { position:relative; display:inline-flex; flex:none; margin-left:auto; }
 .dx-readouts .dx-readout-btn.dx-readout-effects-toggle { width:auto; padding:0 6px; display:inline-flex; gap:4px; align-items:center; }
 .dx-readouts .dx-readout-effects-toggle small { opacity:.75; }
-.dx-readouts .dx-readout-menu { position:absolute; top:calc(100% + 4px); left:50%; transform:translateX(-50%); z-index:100; min-width:260px; max-width:360px; max-height:50vh; overflow:auto; padding:5px; display:flex; flex-direction:column; gap:2px; background:#071820; border:1px solid #64f1df; box-shadow:0 6px 20px #000c; }
+.dx-readouts .dx-readout-menu { position:absolute; top:calc(100% + 4px); right:0; z-index:100; min-width:260px; max-width:360px; max-height:50vh; overflow:auto; padding:5px; display:flex; flex-direction:column; gap:2px; background:#071820; border:1px solid #64f1df; box-shadow:0 6px 20px #000c; }
 .dx-readouts .dx-readout-menu.is-up { top:auto; bottom:calc(100% + 4px); }
 .dx-readouts .dx-readout-menu-head { font-size:10px; text-transform:uppercase; letter-spacing:1px; color:#79a8b4; padding:4px 2px 2px; border-bottom:1px solid #35515d; }
 .dx-readouts .dx-readout-menu-row { display:flex; align-items:center; gap:5px; padding:1px 2px; }

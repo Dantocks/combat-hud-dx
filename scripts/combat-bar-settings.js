@@ -76,5 +76,5 @@ export function registerCombatBarSettings() {
         name: "Visibility toggle hides the token too", hint: "\"Toggle visibility\" in a portrait's right-click menu also hides (or shows) the combatant's token on the map.",
         scope: "world", config: false, type: Boolean, default: true,
     });
-    game.settings.registerMenu(MODULE, "combatBarSettings", { name: "Combat Bar", label: "Configure", hint: "Position (Top/Bottom), portrait size, tooltip instructions and the design of the combat bar.", icon: "fas fa-users", type: CombatBarSettings, restricted: false });
+    game.settings.registerMenu(MODULE, "combatBarSettings", { name: "Combat Bar", label: "Configure", hint: "Icon Bar position (Top/Bottom), portrait size, tooltip instructions and the design of the combat bar.", icon: "fas fa-users", type: CombatBarSettings, restricted: false });
 }

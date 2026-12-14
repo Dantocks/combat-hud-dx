@@ -56,7 +56,7 @@ function position() {
         placeFree(free.x, free.y, centred());
         return;
     }
-    // GM-Edit: the bar is always centered on the visible canvas, docked at the top or the bottom.
+    // GM-Edit: the bar is centered on the visible canvas, docked above the macro bar (v2.4.0: never at the top any more).
     // v2.0.0: Foundry V13 lists the scenes in a column at the left – the bar moves aside instead of below it.
     // v2.0.2: or centred on the macro bar (button) – as far as the left column and the sidebar leave room
     const middle = centred() ? macroBarCentre() : edge / 2;
@@ -70,13 +70,6 @@ function position() {
         root.style.transform = "none";
     };
     const height = root.offsetHeight;
-    if (root.dataset.dock === "top") {
-        root.style.top = "8px";
-        root.style.bottom = "auto";
-        root.style.maxHeight = Math.max(100, window.innerHeight - 16) + "px";
-        place(8, 8 + height);
-        return;
-    }
     let bottom = window.innerHeight - 8;
     // the macro bar, or the bottom dock of Pneuma's Visual Tools (which then holds the macro bar)
     const width = Math.min(root.offsetWidth, Math.max(150, edge - 24));
@@ -960,16 +953,16 @@ export function registerCombatBar() {
         void onCombatStarted(combat).catch(report);
     });
     game.settings.register(MODULE, "combatBar", {
-        name: "Show combat bar", hint: "Square actor portraits at the selected dock, with token selection, ping and pan. Movement rules still apply when this display is hidden.",
+        name: "Show combat bar", hint: "Actor portraits with token selection, ping and pan. Movement rules still apply when this display is hidden.",
         scope: "client", config: true, type: Boolean, default: true, onChange: layoutChanged,
     });
     game.settings.register(MODULE, "combatBarDock", {
-        name: "Icon Bar position", hint: "Choose where the icon bar appears.",
-        scope: "client", config: true, type: String, default: "bottom", choices: { "bottom": "Bottom", "top": "Top" },
-        // v2.0.2: choosing a dock also docks a bar that was placed freely
-        onChange: () => { layoutChanged(); Hooks.callAll("pneumaCombatBarDockChanged");
-            if (freePosition())
-                void game.settings.set(MODULE, "combatBarFreePosition", { centre: centred() }).catch(report); },
+        name: "Icon Bar position", hint: "Choose whether the icons appear above (Top) or below (Bottom) the portraits. The combat bar itself does not move.",
+        scope: "client", config: true, type: String, default: "bottom",
+        // the labels are the reverse of the values on purpose: up to v2.3 the value was the screen edge the bar docked at
+        // ("bottom" = icons above the portraits). v2.4.0: it only says where the icons sit; stored values stay valid
+        choices: { "bottom": "Top", "top": "Bottom" },
+        onChange: () => { layoutChanged(); Hooks.callAll("pneumaCombatBarDockChanged"); },
     });
     game.settings.register(MODULE, "combatBarResizeMacros", {
         name: "Resize Macro Bar to match Combat Bar", hint: "Bottom-Docked only: match native macro slots to the combat portraits. Disable to retain native macro sizing.",
