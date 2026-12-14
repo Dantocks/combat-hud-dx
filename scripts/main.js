@@ -1,10 +1,12 @@
-// Combat HUD dX v2.3.0
+// Combat HUD dX v2.3.1
 // An unofficial add-on for Pneuma's Combat Tools: a reworked combat bar, running next to the original
 // Pneuma's Combat Tools (required). Combat Tools keeps the movement rules, End Turn handling, the Players list and
 // its Biomonitor; this module adds the combat bar and a Readouts line at the Biomonitor (Armor, Luck).
 // Based on Pneuma's Combat Tools by GMPneuma – unofficial content under the R. Talsorian Games Homebrew Content Policy.
 //
 // Changelog
+//  v2.3.1: Fix: the Biomonitor no longer shows up for a moment while the world or another scene loads ("Biomonitor only
+//          with a selected token").
 //  v2.3.0: chat popups while the chat sidebar is closed (GM, for everyone): how long they stay, how many (1–4), or until dismissed.
 //          Window buttons: functions of other modules can be removed from the list (bin); the second "Close for Players"
 //          of older map and NET windows is gone – the one entry covers them too.
@@ -132,25 +134,37 @@ Hooks.once("init", () => {
     });
     for (const hook of ["controlToken", "canvasReady", "deleteToken"])
         Hooks.on(hook, () => syncBiomonitor());
+    // v2.3.1: no token can be selected while a scene loads, but Combat Tools already draws the Biomonitor together with
+    // Foundry's interface ("setup" comes before that) – hide it until the scene is there
+    Hooks.once("setup", hideWhileLoading);
+    Hooks.on("canvasTearDown", hideWhileLoading);
 });
+const needsToken = () => { try {
+    return game.settings.get(MODULE, "biomonitorNeedsToken") !== false;
+}
+catch {
+    return true; // not registered
+} };
+function showBiomonitor(shown) {
+    if (document.body.classList.contains("dx-bio-hidden") === !shown)
+        return false;
+    document.body.classList.toggle("dx-bio-hidden", !shown);
+    Hooks.callAll("dxBiomonitorVisibility", shown);
+    return true;
+}
+function hideWhileLoading() {
+    if (needsToken())
+        showBiomonitor(false);
+}
 /** body class "dx-bio-hidden": the CSS hides the Biomonitor, its attachments and the Readouts */
 let bioTimer;
 function syncBiomonitor() {
     clearTimeout(bioTimer);
     // selecting another token releases the old one first – decide after both changes
     bioTimer = setTimeout(() => {
-        let on = true;
-        try {
-            on = game.settings.get(MODULE, "biomonitorNeedsToken") !== false;
-        }
-        catch { /* not registered */ }
-        const hide = on && !(canvas?.tokens?.controlled?.length);
-        if (document.body.classList.contains("dx-bio-hidden") !== hide) {
-            document.body.classList.toggle("dx-bio-hidden", hide);
-            Hooks.callAll("dxBiomonitorVisibility", !hide);
-            // let Combat Tools and the Readouts place everything for the new state right away
+        // let Combat Tools and the Readouts place everything for the new state right away
+        if (showBiomonitor(!needsToken() || !!canvas?.tokens?.controlled?.length))
             window.dispatchEvent(new Event("resize"));
-        }
     }, 0);
 }
 Hooks.once("ready", () => {

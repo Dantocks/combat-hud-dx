@@ -1,4 +1,4 @@
-# Combat HUD dX v2.3.0
+# Combat HUD dX v2.3.1
 
 An **unofficial add-on** for **[Pneuma's Combat Tools](https://github.com/GMPneuma/PneumaCombatTools)** (required): a combat bar and a Readouts line at the Biomonitor of Combat Tools.
 
