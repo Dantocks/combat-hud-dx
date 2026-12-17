@@ -50,6 +50,7 @@
 - `scripts/weather.js`: „Weather Effect“ im Token HUD (GM), setzt ein Wetter-Item auf alle ausgewählten Tokens, immer nur eins. Quelle: Weltordner „Weather Effects“, sonst importierte Items, sonst Kompendium `cyberpunk-red-dlc.dlc_weather-effects`. Das System führt Wetter als `criticalInjury`, echte Verletzungen bleiben unberührt. Die Liste nutzt absichtlich nicht Foundrys `togglePalette`, das beim Neuzeichnen ohne unseren Knopf abstürzen würde.
 - `scripts/chat-cards.js`: Anzeigedauer und Anzahl (1–4) der Chat-Karten bei eingefahrener Leiste. Setzt `NOTIFY_DURATION` an der Klasse von `ui.chat`, erst ab `ready`, weil Foundry beim Erzeugen einen Timer mit dem Originalwert anlegt. Mit Standardwerten bleibt alles wie bei Foundry.
 - `scripts/status-icons.js`: Größe der Status-Icons auf den Tokens (`statusIconsPerColumn`: 5, 4, 3 oder 2 pro Spalte auf einem Token von einem Feld). Ordnet sie im Hook `refreshToken` nach Foundry neu an, ersetzt keine Foundry-Funktion. Bei 5 (Foundrys Größe) passiert nichts. Die graue Farbe der Icons kommt von den Combat Tools („Status effects“, „Default icon color“).
+- `scripts/search.js`: Lupe in Foundrys Seitenleiste (`.dx-search-tab`, über dem Pfeil zum Einklappen, Hook `renderSidebar`). Fenster `SearchWindow` (ApplicationV2, fest 660 × 620) durchsucht Journale, Actors, Items, Szenen (nur GM), Roll Tables, Cards, Makros und Playlists / Songs. Kategorien schaltbar (keine gewählt = alle). „Only in journal“ grenzt nur die Journale ein (Setting `searchJournal`, Standard „Spielleiterschirm“). Journal-Treffer springen zur Fundstelle und markieren sie, gezählt wird nur im Seitentext (`.journal-entry-page .journal-page-content`), nicht im Inhaltsverzeichnis. Songs werden in der Playlist-Leiste markiert, nicht abgespielt. Treffer lassen sich wie Einträge der Seitenleiste ziehen (`toDragData` + `dxSearch: true`). Items aus der Suche auf einem Token landen über Hook `dropCanvasData` beim Actor des Tokens (Foundry und CPR nehmen Items auf dem Canvas sonst nicht an), Items aus Foundrys Leiste bleiben unberührt. Jeder findet nur, was er mit OBSERVER öffnen darf. Vorlage war das Makro „Journal Suche“ des GMs (v2.5.0).
 - `scripts/shared.js` (escapeHTML, `primaryGM`, `macroBarCentre`), `scripts/socket-health.js` (prüft den Socket der Combat Tools), `scripts/update-path.js` (prüft, ob ein Update einen Pfad berührt).
   - `combat-bar.js` hat eine eigene, zweite Kopie von `primaryGM`.
 - `styles/combat-hud-dx.css`.
@@ -95,6 +96,7 @@
   - Biomonitor: `biomonitorLayout`, `biomonitorSavedLayout`.
   - Szenen-Navigation: `sceneNavFolders` (JSON-Liste von Ordner-IDs), `sceneNavAll`, `sceneNavLocked`.
   - Sonstiges: `migrated`.
+  - Suche: `searchLast` (letzter Suchbegriff).
 - **User-Setting (V13-Scope `user`):** `tokenRulerColors`, `windowButtons` (Funktion → `bar` oder `menu`). Dazu als Client-Setting `windowButtonsFound` (Funktionen anderer Module, die in geöffneten Fenstern gefunden wurden).
   - Die Combat Tools 2.0 nutzen diesen Scope auch. Änderungen melden dort die Hooks `createSetting` und `updateSetting`, nicht `clientSettingChanged`.
 - **World-Settings:**
@@ -105,6 +107,7 @@
     - `readouts`: Readouts an oder aus.
     - je Zeile (`Armor`, `Luck`) `readout<Key>` (zeigen ja/nein) und `readout<Key>Style` (Balken, Zahl oder beides).
   - Tokens: `statusIconsPerColumn` (5, 4, 3, 2, global).
+  - Suche: `searchJournal` (Name des Journals für „Only in journal“).
   - Szenen-Navigation: `sceneNavByFolder`.
   - Chat-Karten: `chatCardSeconds`, `chatCardsCount`, `chatCardsKeep` (bewusst global, der GM stellt sie für alle ein).
 - **Settings der Combat Tools, die dX liest oder schreibt:** `combatBar`, `combatBarMovement`, `playersMode`, `eyeHUD`, `eyeHUDAnimateMessages`, `forcePlayerHUDAnimations` (alle unter `pneuma-combattools`).

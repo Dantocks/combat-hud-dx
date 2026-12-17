@@ -1,10 +1,11 @@
-// Combat HUD dX v2.4.0
+// Combat HUD dX v2.5.0
 // An unofficial add-on for Pneuma's Combat Tools: a reworked combat bar, running next to the original
 // Pneuma's Combat Tools (required). Combat Tools keeps the movement rules, End Turn handling, the Players list and
 // its Biomonitor; this module adds the combat bar and a Readouts line at the Biomonitor (Armor, Luck).
 // Based on Pneuma's Combat Tools by GMPneuma – unofficial content under the R. Talsorian Games Homebrew Content Policy.
 //
 // Changelog
+//  v2.5.0: search (magnifier in the sidebar): full text search in journals, actors, items, scenes (GM), roll tables, cards, macros and playlists / songs – categories to switch on and off, "Only in journal" (setting "Search: journal"), a click opens the hit and marks the match in the journal; hits can be dragged like sidebar entries, items also onto a token on the map.
 //  v2.4.0: setting "Status icons per column on tokens" (GM, for everyone): 5 (Foundry's size), 4, 3 or 2 – the fewer, the larger.
 //          "Icon Bar position" only moves the icons above or below the portraits, the combat bar stays where it is. It no
 //          longer docks at the top of the screen (drag it there instead) and a freely placed bar stays free.
@@ -97,6 +98,7 @@ import { registerWindowButtons } from "./window-buttons.js";
 import { registerWeather } from "./weather.js";
 import { registerChatCards } from "./chat-cards.js";
 import { registerStatusIcons } from "./status-icons.js";
+import { registerSearch } from "./search.js";
 const MODULE = "pneuma-combat-hud-dx";
 const PCT = "pneuma-combattools";
 const pctActive = () => !!game.modules?.get(PCT)?.active;
@@ -136,6 +138,7 @@ Hooks.once("init", () => {
     registerWeather();
     registerChatCards();
     registerStatusIcons();
+    registerSearch();
     // Combat Tools' Biomonitor only while a token is selected (otherwise it shows the assigned character all the time)
     game.settings.register(MODULE, "biomonitorNeedsToken", {
         name: "Biomonitor only with a selected token", hint: "Hide the Biomonitor of Pneuma's Combat Tools (and the Readouts below it) while no token is selected on the map. Select a token and it is there again.",

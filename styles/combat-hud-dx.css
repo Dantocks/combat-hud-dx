@@ -293,3 +293,28 @@ body[data-dx-bar-design="custom"] #dx-combat-bar .dx-bar-flyout { border-color: 
 
 /* v2.3.0: longer chat popups – Foundry fades the area after its own 5 seconds, not while cards are shown */
 body.dx-chat-cards #chat-notifications:has(.chat-log:not([hidden]) > .message) { --ui-fade-delay: 0; --ui-fade-duration: 100ms; opacity: 1; }
+
+/* v2.5.0: search window (magnifier in the sidebar) */
+#dx-search .window-content { padding: 8px 10px; }
+.dx-search-body { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 0; }
+.dx-search-body input[name="q"] { width: 100%; flex: none; }
+.dx-search-cats { display: flex; flex-wrap: wrap; gap: 4px; flex: none; }
+.dx-search-cats button { flex: none; width: auto; height: 26px; min-height: 0; padding: 0 8px; font-size: 12px; line-height: 24px; opacity: .45; }
+.dx-search-cats button.is-on { opacity: 1; border-color: var(--color-warm-2, #ff6400); box-shadow: 0 0 4px var(--color-warm-2, #ff6400) inset; }
+.dx-search-only { display: flex; align-items: center; gap: 6px; flex: none; }
+.dx-search-results { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 4px; }
+.dx-search-note { opacity: .7; }
+.dx-search-hit { padding: 6px 4px; border-bottom: 1px solid #8884; }
+.dx-search-title { cursor: pointer; }
+.dx-search-title > i { width: 16px; opacity: .7; text-align: center; }
+.dx-search-sub, .dx-search-count { opacity: .7; }
+.dx-search-count { float: right; }
+.dx-search-snippet { cursor: pointer; font-size: 12px; margin-top: 3px; padding-left: 8px; border-left: 2px solid #8886; }
+.dx-search-title:hover, .dx-search-snippet:hover { background: #ffffff10; }
+.dx-search-more { font-size: 11px; opacity: .6; padding-left: 8px; }
+.dx-search-body mark, mark.dx-search-jump { background: #ffd54a; color: #000; border-radius: 2px; }
+mark.dx-search-jump { box-shadow: 0 0 0 3px #ffd54a; transition: background 1s, box-shadow 1s; }
+mark.dx-search-jump.is-fading { background: transparent; color: inherit; box-shadow: 0 0 0 3px transparent; }
+.dx-search-jump-block { outline: 3px solid #ffd54a; }
+.dx-search-body footer { flex: none; display: flex; }
+.dx-search-body footer button { flex: 1; }
