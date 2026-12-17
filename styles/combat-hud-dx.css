@@ -325,8 +325,9 @@ mark.dx-search-jump.is-fading { background: transparent; color: inherit; box-sha
 .dx-search-body footer { flex: none; display: flex; }
 .dx-search-body footer button { flex: 1; }
 
-/* v2.5.1: the weather button in the colour of Combat Tools' icons (Foundry's column otherwise gives it the theme colour) */
-#token-hud .dx-weather-button > i { color: var(--pneuma-cth-icon-color, #ffffff); }
+/* v2.6.2: the weather button looks like Foundry's image buttons next to it ("Toggle Combat State"): white, dimmed until hovered or active */
+#token-hud .dx-weather-button > i { color: #ffffff; opacity: .7; filter: var(--control-icon-filter); }
+#token-hud .dx-weather-button:is(:hover, .active) > i { opacity: 1; }
 
 /* v2.6.0: the sidebar panel opens to the left of the tab column, which stays at the right edge (option "sidebarLeft") */
 body.dx-sidebar-left #sidebar-content { order: -1; width: 0; margin: 0; transition: width 250ms ease, margin-right 250ms ease; }
