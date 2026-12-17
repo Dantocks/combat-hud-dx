@@ -298,15 +298,21 @@ body.dx-chat-cards #chat-notifications:has(.chat-log:not([hidden]) > .message) {
 #dx-search .window-content { padding: 8px 10px; }
 .dx-search-body { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 0; }
 .dx-search-body input[name="q"] { width: 100%; flex: none; }
-.dx-search-cats { display: flex; flex-wrap: wrap; gap: 4px; flex: none; }
-.dx-search-cats button { flex: none; width: auto; height: 26px; min-height: 0; padding: 0 8px; font-size: 12px; line-height: 24px; opacity: .45; }
-.dx-search-cats button.is-on { opacity: 1; border-color: var(--color-warm-2, #ff6400); box-shadow: 0 0 4px var(--color-warm-2, #ff6400) inset; }
+.dx-search-cats { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; flex: none; }
+/* v2.5.1: switch "All" */
+.dx-search-all { display: flex; align-items: center; gap: 4px; margin-right: 4px; padding-right: 6px; border-right: 1px solid #8886; font-size: 12px; cursor: pointer; }
+.dx-search-all input { margin: 0; }
+.dx-search-cats button { flex: none; width: auto; height: 26px; min-height: 0; padding: 0 6px; font-size: 12px; line-height: 24px; opacity: .45; }
+.dx-search-cats button { --dx-cat: #888; }
+.dx-search-cats button.is-on { opacity: 1; border-color: var(--dx-cat); box-shadow: 0 0 4px var(--dx-cat) inset; }
+.dx-search-cats button > i, .dx-search-title > i { color: var(--dx-cat); }
 .dx-search-only { display: flex; align-items: center; gap: 6px; flex: none; }
 .dx-search-results { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 4px; }
 .dx-search-note { opacity: .7; }
-.dx-search-hit { padding: 6px 4px; border-bottom: 1px solid #8884; }
+/* v2.5.1: every card framed in the colour of its category */
+.dx-search-hit { margin-bottom: 6px; padding: 6px 8px; border: 1px solid var(--dx-cat, #888); border-left-width: 4px; border-radius: 4px; background: color-mix(in srgb, var(--dx-cat, #888) 6%, transparent); }
 .dx-search-title { cursor: pointer; }
-.dx-search-title > i { width: 16px; opacity: .7; text-align: center; }
+.dx-search-title > i { width: 16px; text-align: center; }
 .dx-search-sub, .dx-search-count { opacity: .7; }
 .dx-search-count { float: right; }
 .dx-search-snippet { cursor: pointer; font-size: 12px; margin-top: 3px; padding-left: 8px; border-left: 2px solid #8886; }
@@ -318,3 +324,6 @@ mark.dx-search-jump.is-fading { background: transparent; color: inherit; box-sha
 .dx-search-jump-block { outline: 3px solid #ffd54a; }
 .dx-search-body footer { flex: none; display: flex; }
 .dx-search-body footer button { flex: 1; }
+
+/* v2.5.1: the weather button in the colour of Combat Tools' icons (Foundry's column otherwise gives it the theme colour) */
+#token-hud .dx-weather-button > i { color: var(--pneuma-cth-icon-color, #ffffff); }

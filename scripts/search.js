@@ -1,4 +1,4 @@
-// Combat HUD dX – full text search (v2.5.0): a magnifier in Foundry's sidebar opens a window that searches journals,
+// Combat HUD dX – full text search (v2.5.0, colours and "All" v2.5.1): a magnifier in Foundry's sidebar opens a window that searches journals,
 // actors, items, scenes, roll tables, cards, macros and playlists while you type. Everybody finds only what they may open.
 // Based on the GM's "Journal Suche" macro: a click on a journal hit opens the page, jumps to the match and marks it.
 const MODULE = "pneuma-combat-hud-dx";
@@ -20,7 +20,7 @@ const canSee = (doc) => doc.testUserPermission(game.user, "OBSERVER");
 const sheetOf = (doc) => () => doc.sheet?.render(true);
 /** the categories, in the order of the buttons – each yields hits {title, sub, text, open} */
 const CATEGORIES = [
-    { id: "journal", label: "Journals", icon: "fa-book-open", *hits(only) {
+    { id: "journal", label: "Journals", icon: "fa-book-open", color: "#e8a33d", *hits(only) {
             const name = journalName();
             only = only && !!name; // no journal set: the checkbox is not shown, all journals count
             for (const entry of game.journal) {
@@ -33,39 +33,39 @@ const CATEGORIES = [
                 }
             }
         } },
-    { id: "actors", label: "Actors", icon: "fa-user", *hits() {
+    { id: "actors", label: "Actors", icon: "fa-user", color: "#5cc96b", *hits() {
             for (const actor of game.actors)
                 if (canSee(actor))
                     yield { doc: actor, title: actor.name, sub: String(actor.type), open: sheetOf(actor),
                         text: plain([get(actor, "system.information.description"), get(actor, "system.information.notes"), get(actor, "system.notes"), get(actor, "system.description.value"), get(actor, "system.biography")].filter(v => typeof v === "string").join(" ")) };
         } },
-    { id: "items", label: "Items", icon: "fa-suitcase", *hits() {
+    { id: "items", label: "Items", icon: "fa-suitcase", color: "#ff7a1f", *hits() {
             for (const item of game.items)
                 if (canSee(item))
                     yield { doc: item, title: item.name, sub: String(item.type), text: plain(get(item, "system.description.value") ?? get(item, "system.description")), open: sheetOf(item) };
         } },
-    { id: "scenes", label: "Scenes", icon: "fa-map", gmOnly: true, *hits() {
+    { id: "scenes", label: "Scenes", icon: "fa-map", color: "#a77bf0", gmOnly: true, *hits() {
             for (const scene of game.scenes)
                 yield { doc: scene, title: scene.name, sub: scene.navName && scene.navName !== scene.name ? scene.navName : "", text: plain(scene.navName), open: sheetOf(scene) };
         } },
-    { id: "tables", label: "Roll Tables", icon: "fa-th-list", *hits() {
+    { id: "tables", label: "Roll Tables", icon: "fa-th-list", color: "#2ec4b6", *hits() {
             for (const table of game.tables)
                 if (canSee(table))
                     yield { doc: table, title: table.name, sub: "", open: sheetOf(table),
                         text: plain([table.description, ...table.results.map(r => [r.name, r.description, r.text].filter(Boolean).join(" "))].join(" · ")) };
         } },
-    { id: "cards", label: "Cards", icon: "fa-id-badge", *hits() {
+    { id: "cards", label: "Cards", icon: "fa-id-badge", color: "#f06aa8", *hits() {
             for (const stack of game.cards)
                 if (canSee(stack))
                     yield { doc: stack, title: stack.name, sub: String(stack.type), open: sheetOf(stack),
                         text: plain([stack.description, ...stack.cards.map(c => [c.name, c.description].filter(Boolean).join(" "))].join(" · ")) };
         } },
-    { id: "macros", label: "Macros", icon: "fa-code", *hits() {
+    { id: "macros", label: "Macros", icon: "fa-code", color: "#4a9df0", *hits() {
             for (const macro of game.macros)
                 if (canSee(macro))
                     yield { doc: macro, title: macro.name, sub: String(macro.type), text: macro.type === "script" ? String(macro.command ?? "").replace(/\s+/g, " ") : "", open: sheetOf(macro) };
         } },
-    { id: "playlists", label: "Playlists", icon: "fa-music", *hits() {
+    { id: "playlists", label: "Playlists", icon: "fa-music", color: "#b5d334", *hits() {
             for (const playlist of game.playlists) {
                 if (!canSee(playlist))
                     continue;
@@ -188,14 +188,14 @@ class SearchWindow extends ApplicationV2 {
         position: { width: 660, height: 620 },
     };
     chosen = new Set();
-    only = true;
+    only = false; // v2.5.1: not ticked at first
     timer;
     async _renderHTML() {
         const div = document.createElement("div");
         div.className = "dx-search-body";
         const name = journalName();
         div.innerHTML = `<input type="search" name="q" placeholder="Search term, e.g. Eraser" autocomplete="off">
-            <div class="dx-search-cats">${visibleCategories().map(c => `<button type="button" data-cat="${c.id}"><i class="fas ${c.icon}"></i> ${esc(c.label)}</button>`).join("")}</div>
+            <div class="dx-search-cats"><label class="dx-search-all" title="Search in all categories"><input type="checkbox" name="all"> All</label>${visibleCategories().map(c => `<button type="button" data-cat="${c.id}" style="--dx-cat: ${c.color}"><i class="fas ${c.icon}"></i> ${esc(c.label)}</button>`).join("")}</div>
             ${name ? `<label class="dx-search-only"><input type="checkbox" name="only"> Only in journal „${esc(name)}“</label>` : ""}
             <div class="dx-search-results"></div>
             <footer><button type="button" data-close><i class="fas fa-times"></i> Close</button></footer>`;
@@ -217,12 +217,24 @@ class SearchWindow extends ApplicationV2 {
         only?.addEventListener("change", () => { this.only = only.checked; run(); });
         result.querySelectorAll("[data-cat]").forEach(button => button.addEventListener("click", () => {
             const id = button.dataset.cat;
+            // with "All" on (none chosen) a click searches only this category
             if (this.chosen.has(id))
                 this.chosen.delete(id);
             else
                 this.chosen.add(id);
             run();
         }));
+        // v2.5.1: switch "All" – on: every category, off: back to the last own choice (none yet: it stays on)
+        const all = result.querySelector('input[name="all"]');
+        all.addEventListener("change", () => {
+            if (all.checked) {
+                this.lastChosen = new Set(this.chosen);
+                this.chosen.clear();
+            }
+            else if (this.lastChosen?.size)
+                this.chosen = new Set(this.lastChosen);
+            run();
+        });
         result.querySelector("[data-close]").addEventListener("click", () => void this.close());
         run();
         input.focus();
@@ -235,6 +247,7 @@ class SearchWindow extends ApplicationV2 {
         const query = root.querySelector('input[name="q"]').value;
         // none chosen = all categories – then all buttons are lit
         root.querySelectorAll("[data-cat]").forEach(b => b.classList.toggle("is-on", !this.chosen.size || this.chosen.has(b.dataset.cat)));
+        root.querySelector('input[name="all"]').checked = !this.chosen.size;
         const out = root.querySelector(".dx-search-results");
         void game.settings.set(MODULE, "searchLast", query);
         if (query.trim().length < 2) {
@@ -246,7 +259,7 @@ class SearchWindow extends ApplicationV2 {
             out.innerHTML = `<p class="dx-search-note">No matches for <strong>${esc(query)}</strong>.</p>`;
             return;
         }
-        out.innerHTML = results.map((r, i) => `<section class="dx-search-hit">
+        out.innerHTML = results.map((r, i) => `<section class="dx-search-hit" style="--dx-cat: ${r.category.color}">
             <div class="dx-search-title" data-i="${i}" data-n="0" draggable="true" title="Click: open · Drag: onto the map, a sheet or the macro bar"><i class="fas ${r.category.icon}" title="${esc(r.category.label)}"></i>
                 <strong>${mark(r.title, query.trim())}</strong>${r.sub ? ` <span class="dx-search-sub">· ${esc(r.sub)}</span>` : ""}
                 ${r.count ? `<span class="dx-search-count">${r.count}×</span>` : ""}</div>

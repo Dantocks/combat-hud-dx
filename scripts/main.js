@@ -1,10 +1,11 @@
-// Combat HUD dX v2.5.0
+// Combat HUD dX v2.5.1
 // An unofficial add-on for Pneuma's Combat Tools: a reworked combat bar, running next to the original
 // Pneuma's Combat Tools (required). Combat Tools keeps the movement rules, End Turn handling, the Players list and
 // its Biomonitor; this module adds the combat bar and a Readouts line at the Biomonitor (Armor, Luck).
 // Based on Pneuma's Combat Tools by GMPneuma – unofficial content under the R. Talsorian Games Homebrew Content Policy.
 //
 // Changelog
+//  v2.5.1: search: a colour per category (buttons, icons, frame of each result card), switch "All" (on: every category, off: back to the last own choice); "Only in journal" no longer ticked at first. Weather button in the Token HUD white like Combat Tools' icons (it took the theme colour of Foundry's column).
 //  v2.5.0: search (magnifier in the sidebar): full text search in journals, actors, items, scenes (GM), roll tables, cards, macros and playlists / songs – categories to switch on and off, "Only in journal" (setting "Search: journal"), a click opens the hit and marks the match in the journal; hits can be dragged like sidebar entries, items also onto a token on the map.
 //  v2.4.0: setting "Status icons per column on tokens" (GM, for everyone): 5 (Foundry's size), 4, 3 or 2 – the fewer, the larger.
 //          "Icon Bar position" only moves the icons above or below the portraits, the combat bar stays where it is. It no
