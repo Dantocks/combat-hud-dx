@@ -327,3 +327,7 @@ mark.dx-search-jump.is-fading { background: transparent; color: inherit; box-sha
 
 /* v2.5.1: the weather button in the colour of Combat Tools' icons (Foundry's column otherwise gives it the theme colour) */
 #token-hud .dx-weather-button > i { color: var(--pneuma-cth-icon-color, #ffffff); }
+
+/* v2.6.0: the sidebar panel opens to the left of the tab column, which stays at the right edge (option "sidebarLeft") */
+body.dx-sidebar-left #sidebar-content { order: -1; width: 0; margin: 0; transition: width 250ms ease, margin-right 250ms ease; }
+body.dx-sidebar-left #sidebar-content.expanded { width: var(--sidebar-full-width); margin: 0 8px 0 0; }

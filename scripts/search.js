@@ -163,11 +163,16 @@ async function openJournal(entry, page, q, n) {
     target.scrollIntoView({ block: "center", behavior: "smooth" });
     setTimeout(() => target.isConnected && target.scrollIntoView({ block: "center" }), 450);
 }
-/** opens the Playlists tab with the playlist expanded and lets the song (or playlist) light up – nothing is played */
+/** opens the Playlists tab with the playlist and its folders expanded and lets the song (or playlist) light up;
+ *  v2.6.0: a song is also played (whoever may control the playlist – usually the GM), a playing one keeps playing */
 async function showPlaylist(playlist, sound) {
     ui.sidebar?.expand?.();
     ui.playlists?.activate?.();
+    for (let folder = playlist.folder; folder; folder = folder.folder)
+        game.folders._expanded[folder.uuid] = true;
     ui.playlists?._expanded?.add(playlist.id);
+    if (sound && playlist.isOwner && !sound.playing)
+        await playlist.playSound(sound);
     await ui.playlists?.render();
     await sleep(100);
     const root = ui.playlists?.element;
