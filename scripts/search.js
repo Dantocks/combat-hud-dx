@@ -21,10 +21,9 @@ const sheetOf = (doc) => () => doc.sheet?.render(true);
 /** the categories, in the order of the buttons – each yields hits {title, sub, text, open} */
 const CATEGORIES = [
     { id: "journal", label: "Journals", icon: "fa-book-open", color: "#e8a33d", *hits(only) {
-            const name = journalName();
-            only = only && !!name; // no journal set: the checkbox is not shown, all journals count
+            // only: id of the one journal to search (v2.6.1: chosen in the dropdown), else all
             for (const entry of game.journal) {
-                if (only && entry.name !== name || !canSee(entry))
+                if (only && entry.id !== only || !canSee(entry))
                     continue;
                 for (const page of entry.pages) {
                     if (page.type !== "text" || !canSee(page))
@@ -76,7 +75,13 @@ const CATEGORIES = [
             }
         } },
 ];
-const journalName = () => String(game.settings.get(MODULE, "searchJournal") || "").trim();
+/** v2.6.1: journals for the dropdown behind "Only in journal" – the user's last choice, else the GM's default by name, else the first */
+const journals = () => game.journal.filter(canSee).sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
+function chosenJournal(list) {
+    const last = game.settings.get(MODULE, "searchJournalLast");
+    const name = String(game.settings.get(MODULE, "searchJournal") || "").trim();
+    return list.find(j => j.id === last) ?? list.find(j => j.name === name) ?? list[0];
+}
 const visibleCategories = () => CATEGORIES.filter(c => !c.gmOnly || game.user?.isGM);
 function snippet(text, index, length) {
     const start = Math.max(0, index - 70), end = Math.min(text.length, index + length + 90);
@@ -198,10 +203,11 @@ class SearchWindow extends ApplicationV2 {
     async _renderHTML() {
         const div = document.createElement("div");
         div.className = "dx-search-body";
-        const name = journalName();
+        const list = journals(), current = chosenJournal(list);
         div.innerHTML = `<input type="search" name="q" placeholder="Search term, e.g. Eraser" autocomplete="off">
             <div class="dx-search-cats"><label class="dx-search-all" title="Search in all categories"><input type="checkbox" name="all"> All</label>${visibleCategories().map(c => `<button type="button" data-cat="${c.id}" style="--dx-cat: ${c.color}"><i class="fas ${c.icon}"></i> ${esc(c.label)}</button>`).join("")}</div>
-            ${name ? `<label class="dx-search-only"><input type="checkbox" name="only"> Only in journal „${esc(name)}“</label>` : ""}
+            ${list.length ? `<div class="dx-search-only"><label><input type="checkbox" name="only"> Only in journal</label>
+                <select name="journal">${list.map(j => `<option value="${j.id}"${j === current ? " selected" : ""}>${esc(j.name)}</option>`).join("")}</select></div>` : ""}
             <div class="dx-search-results"></div>
             <footer><button type="button" data-close><i class="fas fa-times"></i> Close</button></footer>`;
         return div;
@@ -220,6 +226,13 @@ class SearchWindow extends ApplicationV2 {
             run();
         } });
         only?.addEventListener("change", () => { this.only = only.checked; run(); });
+        // v2.6.1: the dropdown remembers the last journal per user – picking one also ticks "Only in journal"
+        const journal = result.querySelector('select[name="journal"]');
+        journal?.addEventListener("change", () => {
+            void game.settings.set(MODULE, "searchJournalLast", journal.value);
+            this.only = only.checked = true;
+            run();
+        });
         result.querySelectorAll("[data-cat]").forEach(button => button.addEventListener("click", () => {
             const id = button.dataset.cat;
             // with "All" on (none chosen) a click searches only this category
@@ -259,7 +272,7 @@ class SearchWindow extends ApplicationV2 {
             out.innerHTML = `<p class="dx-search-note">Enter at least 2 characters.</p>`;
             return;
         }
-        const results = search(query, this.chosen, this.only);
+        const results = search(query, this.chosen, this.only ? root.querySelector('select[name="journal"]')?.value : null);
         if (!results.length) {
             out.innerHTML = `<p class="dx-search-note">No matches for <strong>${esc(query)}</strong>.</p>`;
             return;
@@ -325,10 +338,11 @@ function addButton(app, element) {
 }
 export function registerSearch() {
     game.settings.register(MODULE, "searchJournal", {
-        name: "Search: journal for \"Only in journal\"", hint: "Name of the journal the search can be limited to (checkbox in the search window). Empty: the checkbox is not shown.",
+        name: "Search: default journal for \"Only in journal\"", hint: "Name of the journal preselected in the search window's dropdown – until a user picks another one there (remembered per user).",
         scope: "world", config: true, type: String, default: "Spielleiterschirm",
     });
     game.settings.register(MODULE, "searchLast", { scope: "client", config: false, type: String, default: "" });
+    game.settings.register(MODULE, "searchJournalLast", { scope: "client", config: false, type: String, default: "" });
     Hooks.on("renderSidebar", addButton);
     Hooks.on("dropCanvasData", (_canvas, data) => {
         if (data?.type !== "Item" || !data.dxSearch)

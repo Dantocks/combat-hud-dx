@@ -1,10 +1,11 @@
-// Combat HUD dX v2.6.0
+// Combat HUD dX v2.6.1
 // An unofficial add-on for Pneuma's Combat Tools: a reworked combat bar, running next to the original
 // Pneuma's Combat Tools (required). Combat Tools keeps the movement rules, End Turn handling, the Players list and
 // its Biomonitor; this module adds the combat bar and a Readouts line at the Biomonitor (Armor, Luck).
 // Based on Pneuma's Combat Tools by GMPneuma – unofficial content under the R. Talsorian Games Homebrew Content Policy.
 //
 // Changelog
+//  v2.6.1: search: "Only in journal" with a dropdown of all journals – it shows the journal you picked last (per user); picking one ticks the box. The GM's setting only gives the first preselection.
 //  v2.6.0: setting "Sidebar opening" (per user): New (default) – chat, directories etc. open to the left of the tab column, which stays at the right edge – or Foundry (the tab column moves). Search: a click on a song plays it (if you may control the playlist) and opens its folders, a playlist opens its folders too.
 //  v2.5.1: search: a colour per category (buttons, icons, frame of each result card), switch "All" (on: every category, off: back to the last own choice); "Only in journal" no longer ticked at first. Weather button in the Token HUD white like Combat Tools' icons (it took the theme colour of Foundry's column).
 //  v2.5.0: search (magnifier in the sidebar): full text search in journals, actors, items, scenes (GM), roll tables, cards, macros and playlists / songs – categories to switch on and off, "Only in journal" (setting "Search: journal"), a click opens the hit and marks the match in the journal; hits can be dragged like sidebar entries, items also onto a token on the map.
