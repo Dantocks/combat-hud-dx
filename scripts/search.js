@@ -225,12 +225,12 @@ class SearchWindow extends ApplicationV2 {
             event.stopPropagation();
             run();
         } });
-        only?.addEventListener("change", () => { this.only = only.checked; run(); });
+        only?.addEventListener("change", () => { this.setOnly(only.checked); run(); });
         // v2.6.1: the dropdown remembers the last journal per user – picking one also ticks "Only in journal"
         const journal = result.querySelector('select[name="journal"]');
         journal?.addEventListener("change", () => {
             void game.settings.set(MODULE, "searchJournalLast", journal.value);
-            this.only = only.checked = true;
+            this.setOnly(only.checked = true);
             run();
         });
         result.querySelectorAll("[data-cat]").forEach(button => button.addEventListener("click", () => {
@@ -240,6 +240,9 @@ class SearchWindow extends ApplicationV2 {
                 this.chosen.delete(id);
             else
                 this.chosen.add(id);
+            // every single one picked: that is "All"
+            if (visibleCategories().every(c => this.chosen.has(c.id)))
+                this.chosen.clear();
             run();
         }));
         // v2.5.1: switch "All" – on: every category, off: back to the last own choice (none yet: it stays on)
@@ -257,6 +260,19 @@ class SearchWindow extends ApplicationV2 {
         run();
         input.focus();
         input.select();
+    }
+    /** ticking "Only in journal" picks just the category Journals – others can be added again by a click;
+     *  unticking brings the choice from before back, unless it was changed meanwhile */
+    setOnly(on) {
+        if (on === this.only)
+            return;
+        this.only = on;
+        if (on) {
+            this.beforeOnly = new Set(this.chosen);
+            this.chosen = new Set(["journal"]);
+        }
+        else if (this.chosen.size === 1 && this.chosen.has("journal"))
+            this.chosen = new Set(this.beforeOnly);
     }
     run() {
         const root = this.element;
