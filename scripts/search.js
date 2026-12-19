@@ -75,12 +75,11 @@ const CATEGORIES = [
             }
         } },
 ];
-/** v2.6.1: journals for the dropdown behind "Only in journal" – the user's last choice, else the GM's default by name, else the first */
+/** v2.6.1: journals for the dropdown behind "Only in journal" – the user's last choice, else the first */
 const journals = () => game.journal.filter(canSee).sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
 function chosenJournal(list) {
     const last = game.settings.get(MODULE, "searchJournalLast");
-    const name = String(game.settings.get(MODULE, "searchJournal") || "").trim();
-    return list.find(j => j.id === last) ?? list.find(j => j.name === name) ?? list[0];
+    return list.find(j => j.id === last) ?? list[0];
 }
 const visibleCategories = () => CATEGORIES.filter(c => !c.gmOnly || game.user?.isGM);
 function snippet(text, index, length) {
@@ -353,10 +352,6 @@ function addButton(app, element) {
     menu.insertBefore(li, collapse ?? null);
 }
 export function registerSearch() {
-    game.settings.register(MODULE, "searchJournal", {
-        name: "Search: default journal for \"Only in journal\"", hint: "Name of the journal preselected in the search window's dropdown – until a user picks another one there (remembered per user).",
-        scope: "world", config: true, type: String, default: "Spielleiterschirm",
-    });
     game.settings.register(MODULE, "searchLast", { scope: "client", config: false, type: String, default: "" });
     game.settings.register(MODULE, "searchJournalLast", { scope: "client", config: false, type: String, default: "" });
     Hooks.on("renderSidebar", addButton);
