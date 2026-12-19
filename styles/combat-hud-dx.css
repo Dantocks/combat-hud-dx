@@ -336,3 +336,9 @@ body.dx-sidebar-left #sidebar-content.expanded { width: var(--sidebar-full-width
 /* v2.6.1: "Only in journal" with a dropdown of the journals */
 .dx-search-only label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .dx-search-only select { flex: 0 1 auto; width: auto; min-width: 200px; max-width: 100%; }
+
+/* v2.7.2: readable speech bubbles – Foundry's bubble is always cream-coloured, but its text turns light in the dark colour scheme */
+.chat-bubble:not(.chatter) { --color-text-primary: #191813; --color-text-hyperlink: #7a1f1f; color: #191813; }
+.chat-bubble:not(.chatter) a { color: #7a1f1f; }
+.chat-bubble:not(.chatter) a > i { color: inherit; opacity: .75; }
+.chat-bubble:not(.chatter) a.content-link, .chat-bubble:not(.chatter) a.inline-roll { color: #191813; background: #dddad2; border-color: #6f6c66; }

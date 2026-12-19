@@ -1,10 +1,11 @@
-// Combat HUD dX v2.7.1
+// Combat HUD dX v2.7.2
 // An unofficial add-on for Pneuma's Combat Tools: a reworked combat bar, running next to the original
 // Pneuma's Combat Tools (required). Combat Tools keeps the movement rules, End Turn handling, the Players list and
 // its Biomonitor; this module adds the combat bar and a Readouts line at the Biomonitor (Armor, Luck).
 // Based on Pneuma's Combat Tools by GMPneuma – unofficial content under the R. Talsorian Games Homebrew Content Policy.
 //
 // Changelog
+//  v2.7.2: speech bubbles above the tokens are readable in the dark colour scheme (dark text on Foundry's cream-coloured bubble).
 //  v2.7.1: setting "Search: default journal" removed – the search remembers the journal picked last (per user), at first it is the first one in the list.
 //  v2.7.0: settings "Chat popup duration" and "Number of chat popups" removed – Pneuma's Visual Tools has both now. "Keep chat popups until dismissed" stays and overrules the duration set there (its maximum number still counts).
 //  v2.6.3: search: ticking "Only in journal" picks just the category Journals – click others to add them again, unticking brings the choice from before back. Picking every category one by one switches "All" on.
